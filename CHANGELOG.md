@@ -2615,3 +2615,18 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - **research/PLAN22.md frozen. SHA-256 59eab0f34b99a30ca38919a7a782ea6bb194a8719f31fa77d46b70c068f5d1bf.** Next:
   research/plan22.py written to it, code-reviewed and frozen before the first DVOL download. Research only; expected
   result: no edge shown.
+
+## 2026-12-02 (about 10:40 La Paz) - PLAN11 scored once; statistics-reviewed
+- Single score (GitHub run of 2026-12-02 13:51Z; research/results/plan11_result.md): 2,948 markets on 114 days, 1.2%
+  lost data, no market lost radar (reading "t10", the user's choice; strict also 0). G: not testable (6 signals on 6
+  days, all won at a mean 93c). R: no lag shown (1,476 signals, 371 won, mean cost 33c, day mean -1.05, t -7.55).
+  P: no lag shown (1,446 signals, 313 won, mean cost 28c, t -5.80).
+- Independent statistics review: the verdicts follow the frozen rules (floors, Holm order and levels, the three checks);
+  profit, fees and the ask were recomputed from the signals file and match; no look-ahead or sign error found. But R and
+  P mostly did not see rain: the unfiltered mosaic shows night-time echoes that are not rain (Phoenix 70-89% of night
+  frames on dry days, Denver about 45% at all hours from a radar 11 km away, a 200-pixel echo at LAX under a clear sky);
+  R fired on 49% of dry markets and 55% of wet ones, and 69% of its signals came in the first six hours. So "no lag shown"
+  is the correct frozen reading, but it does not show that real rain echoes fail to lead the price. G's "no price" times
+  were mostly asks already at $1.00 or quiet markets: the gauge is priced in. The gauge matched Kalshi's result on 2,915
+  of 2,933 markets. Under section 11a the test is not re-run; a filtered radar product (for example MRMS) would be a new
+  idea with its own plan. Registry: PLAN11 FAILED (to be set at the next registry deploy).
