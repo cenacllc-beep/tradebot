@@ -2659,3 +2659,13 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   about 2k tokens instead of reading whole files); its hooks are in .claude/settings.json.
 - PLAN21: identity stored (6f95db8); December freeze ran inside its window at 15:36 La Paz: all four starting
   candidates wait (PLAN20's score, PLAN15's score, the final looks of PLAN7/8/9), so no slot was used; nothing fitted.
+
+## 2026-12-02 (about 16:10 La Paz) - research/plan22.py built to the frozen PLAN22; switched on
+- research/plan22.py, tests/test_plan22.py, cloud/workflows/plan22.yml (+ .github copy). PLAN22.md unchanged (SHA-256
+  59eab0f3...d1bf). Standard library only. Stages: freeze, download (hourly DVOL Jun-Oct 2026, from 2026-05-31 21:00 UTC;
+  the Sep-Oct part only after the fit), fit (m on Jun-Aug), score (Sep-Oct, once; minute-13 Coinbase prices re-read in
+  memory, never saved), download2/score2 (refuse before 2027-03-02; read nothing before 2027-01-01).
+- Independent code review: faithful; findings fixed: stage 2 lists through /markets with time filters and asks the
+  archive only for explicit 2027 tickers (the archive ignores time filters, probe18.json); stage 2 covers only assets
+  that passed stage 1; host checks, no redirects and pinned transport functions; date guards raise instead of assert;
+  one shared time budget; the terms reading stated in the stage 2 report; nits. All tests passed.

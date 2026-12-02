@@ -1,0 +1,115 @@
+# PLAN22 (research only, research/PLAN22.md, frozen 2026-12-02): Deribit's 30-day implied volatility (DVOL) as the
+# volatility of a random-walk model for Kalshi's 15-minute BTC and ETH markets. Stage 1: m fitted once on windows
+# closing June-August 2026, scored once on September-October 2026 (a loose 10% screen). Stage 2, only for what passed
+# stage 1: windows closing 2027-01-01 to 2027-02-28, from 2027-03-02 (the code refuses earlier). Started by hand only
+# (workflow_dispatch), one stage per run. Read-only public data: www.deribit.com (approved by the user 2026-11-26),
+# Coinbase's public candles and Kalshi's public API (approved earlier); GETs only, no account, no key. Standard library
+# only: no package is installed. It never places, changes or cancels an order, never touches trial/, paper.db or
+# live.db, never reads anything dated 2026-11-01 to 2026-12-31, and commits only research/results/plan22* and
+# research/data/plan22/ (it refuses to commit anything else; research/data/ is ignored by the repository's .gitignore,
+# so the data files are added with -f). freeze runs once; every other stage refuses until
+# research/results/plan22_identity.json is committed and unchanged; fit refuses if a model was ever committed; score
+# refuses if a stage 1 result was ever committed; score2 refuses if a stage 2 result was ever committed.
+name: PLAN22 DVOL for the 15-minute markets (research)
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "freeze (once) | download (fit part, then after the fit the score part) | fit (once) | score (once) | download2 | score2 (once) | status"
+        required: true
+        type: choice
+        options: [status, freeze, download, fit, score, download2, score2]
+concurrency:
+  group: tradebot-plan22
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          ref: main
+          fetch-depth: 0   # full history: the once-only guards look for any earlier commit of a file
+          filter: blob:none   # commits and trees only; file contents are fetched when checked out or read
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Refuse freeze when the code is already frozen
+        if: inputs.stage == 'freeze'
+        run: |
+          if git log --oneline -- research/results/plan22_identity.json | grep -q .; then
+            echo "already frozen: research/results/plan22_identity.json was committed once; it is stored once"; exit 1
+          fi
+      - name: Refuse every later stage unless the identity record is committed and unchanged
+        if: inputs.stage != 'freeze' && inputs.stage != 'status'
+        run: |
+          f=research/results/plan22_identity.json
+          git ls-files --error-unmatch "$f" >/dev/null 2>&1 || { echo "$f is not committed: run freeze first"; exit 1; }
+          git diff --quiet HEAD -- "$f" || { echo "$f differs from the commit: stopping"; exit 1; }
+      - name: Refuse a second fit, or a fit before the DVOL fit part is committed
+        if: inputs.stage == 'fit'
+        run: |
+          if git log --oneline -- research/results/plan22_model.json | grep -q .; then
+            echo "research/results/plan22_model.json was committed once: fitted once"; exit 1
+          fi
+          for c in BTC ETH; do
+            f=research/data/plan22/dvol_fit_$c.json.gz
+            git ls-files --error-unmatch "$f" >/dev/null 2>&1 || { echo "$f is not committed: run download first"; exit 1; }
+            git diff --quiet HEAD -- "$f" || { echo "$f differs from the commit: stopping"; exit 1; }
+          done
+      - name: Refuse a second stage 1 score, or a score before the model and the DVOL score part
+        if: inputs.stage == 'score'
+        run: |
+          for f in research/results/plan22_model.json research/data/plan22/dvol_score_BTC.json.gz research/data/plan22/dvol_score_ETH.json.gz; do
+            git ls-files --error-unmatch "$f" >/dev/null 2>&1 || { echo "$f is not committed: run fit, then download"; exit 1; }
+            git diff --quiet HEAD -- "$f" || { echo "$f differs from the commit: stopping"; exit 1; }
+          done
+          for f in research/results/plan22_result.json research/results/plan22_result.md; do
+            if git log --oneline -- "$f" | grep -q .; then echo "$f was committed once: stage 1 is scored once"; exit 1; fi
+          done
+      - name: Refuse stage 2 without the committed stage 1 result, or a second stage 2 score
+        if: inputs.stage == 'download2' || inputs.stage == 'score2'
+        run: |
+          for f in research/results/plan22_model.json research/results/plan22_result.json; do
+            git ls-files --error-unmatch "$f" >/dev/null 2>&1 || { echo "$f is not committed: stage 1 comes first"; exit 1; }
+            git diff --quiet HEAD -- "$f" || { echo "$f differs from the commit: stopping"; exit 1; }
+          done
+          for f in research/results/plan22_stage2_result.json research/results/plan22_stage2_result.md; do
+            if git log --oneline -- "$f" | grep -q .; then echo "$f was committed once: stage 2 is scored once"; exit 1; fi
+          done
+      - name: Run the stage
+        env:
+          TZ: UTC
+          PYTHONIOENCODING: utf-8
+          STAGE: ${{ inputs.stage }}
+        run: |
+          case "$STAGE" in
+            download|download2) python research/plan22.py "$STAGE" --budget-minutes 300 ;;
+            freeze|fit|score|score2|status) python research/plan22.py "$STAGE" ;;
+            *) echo "unknown stage $STAGE"; exit 1 ;;
+          esac
+      - name: Save research/results/plan22* and research/data/plan22/ in the repository (and nothing else)
+        if: always() && inputs.stage != 'status'
+        run: |
+          others=$(git status --porcelain --untracked-files=all | grep -v -E '^.. "?research/(results/plan22|data/plan22/)' || true)
+          if [ -n "$others" ]; then echo "refusing to commit: files outside research/results/plan22* and research/data/plan22/ changed:"; echo "$others"; exit 1; fi
+          big=$(find research/results research/data -path 'research/results/plan22*' -type f -size +50M -o -path 'research/data/plan22/*' -type f -size +50M)
+          if [ -n "$big" ]; then echo "refusing to commit files over 50 MB:"; echo "$big"; exit 1; fi
+          find research/results research/data -path 'research/results/plan22*' -name '*.tmp' -type f -delete -o -path 'research/data/plan22/*' -name '*.tmp' -type f -delete
+          git config user.name "tradebot-runner"
+          git config user.email "tradebot-runner@users.noreply.github.com"
+          git add -A -- 'research/results/plan22*'
+          if [ -d research/data/plan22 ]; then git add -A -f -- research/data/plan22; fi
+          git diff --cached --name-only | grep -v -E '^research/(results/plan22|data/plan22/)' && { echo "refusing: staged files outside research/results/plan22* and research/data/plan22/"; exit 1; }
+          git commit -m "PLAN22 $STAGE $(date -u +%FT%H:%MZ)" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5 6; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 10))
+            git pull --rebase origin main || { git rebase --abort 2>/dev/null || true; }
+          done
+          exit 1
+        env:
+          STAGE: ${{ inputs.stage }}
