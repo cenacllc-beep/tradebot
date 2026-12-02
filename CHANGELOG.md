@@ -2726,3 +2726,16 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   candle fallback's fields and a 30-minute age limit). **Frozen. SHA-256
   9df9957f39fa69ca5816aaa3b4ff1d37f9873cf89380a00b4dc6a039fcf45e58.** Its code must be written, code-reviewed and
   frozen before the first sample (market day Dec 8, scan about Dec 8 00:50 UTC).
+
+## 2026-12-02 (evening, La Paz) - PLAN24 frozen
+- research/PLAN24.md (NOAA MRMS quality-controlled radar vs Kalshi rain prices; rules Q, S, C in a fixed order; scored
+  market days 2026-11-11 to 2027-02-28, the archive part before the freeze labelled "outcomes partly seen", the forward
+  part with its own conditions; one score from 2027-03-08, by 2027-03-15 at the latest). Statistics review (8 findings,
+  all applied) and a final re-check (two wording fixes applied: when the score runs; decision times before day start +
+  70 minutes do not count toward the 25% missing rule). **Frozen. SHA-256
+  f8b719d63ec3adb12fd2fefd4d0a701a3924a8fe714e919cd04cd04f70edc704.** Next: research/plan24.py written, code-reviewed and
+  frozen before any listing or download (approved by the user, CLAUDE.md section 3).
+- Found while writing it (Kalshi's KXRAIN contract terms, public series metadata): "Total precipitation" includes
+  melted frozen precipitation (snow, sleet, hail); trace and missing values count as 0; the stated settlement source is
+  The Weather Company (weather.com/kalshi), not the NWS climate report. The airport gauge matched Kalshi's result on
+  2,915 of 2,933 markets in PLAN11, so the two almost always agree; to be noted in CLAUDE.md section 8.

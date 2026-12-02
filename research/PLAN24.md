@@ -1,8 +1,9 @@
 # PLAN24: a quality-controlled radar test (NOAA MRMS) against Kalshi's intraday rain price
 
-DRAFT, written 2026-12-02 (evening, La Paz), before any MRMS file was downloaded or listed and before any intraday price
+Written 2026-12-02 (evening, La Paz), before any MRMS file was downloaded or listed and before any intraday price
 of its market days was read for this purpose. Revised the same evening after the independent statistics review (section
-9). Not frozen. Research only: never part of the gate, never connected to live.py, never writes paper.db or live.db,
+9) and a final re-check (two wording fixes: when the score runs; the first hour's decision times). Frozen 2026-12-02;
+SHA-256 in CHANGELOG.md; changes only by an amendment the user approves. Research only: never part of the gate, never connected to live.py, never writes paper.db or live.db,
 never calls an order endpoint. A pass earns at most a forward paper test (CLAUDE.md section 11a). **Expected result: no
 edge shown.**
 
@@ -82,8 +83,9 @@ inch from several smaller groups still counts as "not yet reported".
   the same melted total, so such a lead would still be real, but it is not a radar skill; read the frozen days apart.
 
 ## 4. Period and single score
-- **Scored market days: 2026-11-11 to 2027-02-28** (110 days), one score only, from 2027-03-08. Markets without a yes/no
-  result by **2027-03-15** (scalar, void, pending) are left out and listed.
+- **Scored market days: 2026-11-11 to 2027-02-28** (110 days), one score only: it runs at the first run on or after
+  2027-03-08 when every included market has a yes/no result, and on **2027-03-15** at the latest, leaving out and listing
+  the markets still without one (scalar, void, pending).
 - **Segments:** the boundary is the freeze commit's time, recorded in CHANGELOG.md. Market days starting before it are
   the archive segment, labelled "outcomes partly seen"; later ones are the forward segment.
 - No interim figures. Station extracts stay in workflow storage; only completeness counts (files, decision times,
@@ -100,7 +102,8 @@ inch from several smaller groups still counts as "not yet reported".
 - **Fixed sequence, family level 2.5% one-sided:** Q at 2.5%; S at 2.5% only if Q passed; C at 2.5% only if S passed.
   The first failure ends the sequence (later rules read "not judged").
 - **Floors:** fewer than 30 signals or signals on fewer than 15 market days: "not testable". A market is lost if more
-  than 25% of its decision times lack a usable Q file, or it loses its gauge or candles (PLAN11); more than 10% of
+  than 25% of its decision times from day start + 70 minutes on lack a usable Q file (the earlier decision times can
+  never have one, since Q needs a file stamped at least 60 minutes after the day start, and do not count), or it loses its gauge or candles (PLAN11); more than 10% of
   markets lost: the whole plan "not testable".
 - **Power, from PLAN11's counts:** about 26 markets a day (2,948 on 114 days), 23% settled yes; winter has fewer rain
   hours. Condition 3 judges days: at 90% per signal and about 2.5 signals a signal day, only about 77% of days win, and
