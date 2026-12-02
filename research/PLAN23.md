@@ -1,7 +1,9 @@
 # PLAN23: limit-order copies of the paper rain bets (forward paper test)
 
 Written 2026-12-02, before any of its order books, trades or fills were sampled. Revised the same day after its
-statistics review (section 9), still before any data. Frozen only after the review's fixes are checked. Research and
+statistics review (section 9), still before any data. Final re-check 2026-12-02: two definitions completed (the maker
+fee in M; the candle fallback's fields and a 30-minute age limit). Frozen 2026-12-02; SHA-256 in CHANGELOG.md; changes
+only by an amendment the user approves. Research and
 paper only. Not financial advice.
 
 ## 0. The question and the honest prior
@@ -102,9 +104,11 @@ From the book at t0. For a side, B is its best bid and A its ask (YES: A = 1 - b
 - **Counted bets:** eligible bets (sections 2-3, excluding the maker-only bucket) with every needed read.
 - **Unfilled orders:** an unfilled maker order has M = 0. A bet with neither copy filled has D = 0 and still counts.
 - **Primary, mark-to-market D:** every contract either copy holds is valued at the side's mid at the cancel time.
-  The mid comes from the book sample at the cancel time, else the last minute candle ending at or before it. The
-  fallback is the mid 60 minutes after the cancel time, from the same sources.
-  - M = maker contracts x (mid - price).
+  The mid comes from the book sample at the cancel time, else mid = (close yes_bid + close yes_ask) / 2 of the last
+  minute candle ending at or before it, used only if that candle ends within 30 minutes of the cancel time (for a NO
+  side, 1 minus that). The fallback is the mid 60 minutes after the cancel time, from the same sources under the same
+  30-minute rule; else the bet has "no mid" (missing, counted in the 10% rule).
+  - M = maker contracts x (mid - price) - maker fee (0 while the series is fee type "quadratic"; the same for settled M).
   - T = taker contracts x (mid - price paid) - fee.
   - D = (M - T) / n, per contract of the paper count, so every bet weighs the same.
 - **Secondary, settled D:** the same with the payout (strategy.payout: yes, no, scalar; a void returns the cost and
@@ -197,7 +201,7 @@ changed:
 6. **Zero cases.** Kept explicitly: D = 0 when neither copy fills; maker 0 for unfilled orders (section 5).
 7. **Missing data and unresolved results.** More than 10% of eligible bets left out for data reasons reads NOT
    TESTABLE; a 2027-02-19 backstop is added (section 5).
-8. **Likely outcome not stated plainly.** NOT TESTABLE under settled scoring is said in advance to be the most likely
+8. **Likely outcome not stated plainly.** "Too noisy to tell" (NOT TESTABLE under settled scoring) is said in advance to be the most likely
    (sections 0, 6).
 9. **Wording of the likely result.** The reviewer's wording is used, with the fill rate and later price move, and
    "no edge exists" is never written (sections 0, 5).

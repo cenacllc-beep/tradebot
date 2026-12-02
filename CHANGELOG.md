@@ -2712,3 +2712,17 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   Measured before the freeze from trial/paper.db's shadow_moves (prices only): the overnight mid move over 1,465 v3 rain
   markets since Nov 3 has an SD of 5.0c; the plan keeps its conservative 10c assumption. Final re-check pending.
 - research/PLAN24.md (NOAA MRMS quality-controlled radar) written; statistics review pending. Neither plan is frozen.
+
+## 2026-12-02 (evening, La Paz) - PLAN20 scored once (no edge shown); PLAN23 frozen
+- PLAN20 single score (2026-12-02 21:09Z; research/results/plan20_result.md): no edge shown. crypto 1,162 bets, -0.7c a
+  contract (t -1.10); metals 395, -1.9c (t -1.72); energy (172) and fx (151 bets, 26 days) not testable under the floor.
+  Independent statistics review: verdict stands; the bets and placebo pools were recomputed (2,401 bets) and match. The
+  crypto placebo p of 0.0002 means the model's picks did better than random cheap sides (5.0% vs 3.1% won at the same
+  price; random picks lost about 2.6c), but not well enough to beat price plus fee. Warnings: fx's +3.4c rests on two
+  days (Oct 13 and 15) and is below the floor; "other" (+33.7c, 38 bets) is the four Treasury-yield series, mostly one
+  day (Oct 20); neither is a lead and neither is rescued (section 11a). Registry: PLAN20 FAILED (next registry deploy).
+  PLAN20 stage C (forward paper) does not start; live20's logger keeps logging, descriptive only.
+- research/PLAN23.md: final re-check "ready to freeze" after two definitions were completed (the maker fee in M; the
+  candle fallback's fields and a 30-minute age limit). **Frozen. SHA-256
+  9df9957f39fa69ca5816aaa3b4ff1d37f9873cf89380a00b4dc6a039fcf45e58.** Its code must be written, code-reviewed and
+  frozen before the first sample (market day Dec 8, scan about Dec 8 00:50 UTC).
