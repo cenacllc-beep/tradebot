@@ -2,7 +2,8 @@
 
 Written 2026-11-26, about 20:40 La Paz, after the user's "Yes, approve Deribit" (20:20; CLAUDE.md section 3), before any
 DVOL value was downloaded or looked at. Revised the same evening after its independent statistics review (section 8),
-still before any DVOL value; not frozen yet (PROBE22 and POWER22 come first, section 7). Research and paper only: never
+still before any DVOL value. PROBE22 and POWER22 done (sections 6-7); final statistics re-check 2026-12-02 (one text
+correction, applied). Frozen 2026-12-02; SHA-256 in CHANGELOG.md; changes only by an amendment the user approves. Research and paper only: never
 part of the gate, never connected to live.py, never writes paper.db or live.db, never calls an order endpoint. Not
 financial advice.
 
@@ -134,13 +135,13 @@ financial advice.
   **Measured (POWER22, run 2026-11-26 23:20 La Paz; research/results/power22.md):** SD of day means of Brier(RW) -
   Brier(mid) over 92 Jun-Aug days: BTC 0.00702, ETH 0.00642 (34,712 and 34,711 rows; the mean was not computed for
   display). Stage 2 (59 days, 2.5%, t 2.002): detectable at 80% power about 0.0026 (BTC) and 0.0024 (ETH); stage 1 on
-  about 61 Sep-Oct days is similar at its first Holm level and about 0.0021 at its last. Below the 0.005 line, so Q-A
+  about 61 Sep-Oct days is similar at its first Holm level and about 0.0019 (BTC) and 0.0018 (ETH) at its last. Below the 0.005 line, so Q-A
   is not declared powerless, but a Brier gain of 0.0024-0.0026 over Kalshi's mid is large for a volatility input
   alone; read Q-A as able to see only a big accuracy gain. (Measured with PLAN15's realized SD, not DVOL; the stage
   results restate power with the observed SEs.)
 - **End to end:** a true edge at the stage 2 80% line passes stage 1 with somewhat more than 80% (looser level) and
   stage 2 with about 80%, so about 65-70% overall before the further checks; taking the largest of four p's lowers this
-  further, perhaps to 50-60%. A false lead passes both at most about 10% x 2.5% = 0.25% per test.
+  further, perhaps to 50-60% (optimistic for Q-A: the derangement placebo cannot credit a gain from DVOL's level alone). A false lead passes both at most about 10% x 2.5% = 0.25% per test.
 
 ## 7. Before the freeze (counts and already-read data only), then freeze
 - **PROBE22 (no DVOL value printed or saved):** (a) hourly DVOL candles per month per currency, 2026-06 to 2026-10;
@@ -154,7 +155,16 @@ financial advice.
   for each asset: rows (window, k = 2, 5, 10, 13) with an uncrossed minute-k candle and Coinbase closes for the 60
   minutes before the open and at minute k; p_rw = plan15.rw_prob(S_k, S_0, sigma, k) with sigma = plan15.sigma_from
   of those 60 closes and S_0 = Coinbase's minute-0 close; the day means of Brier(p_rw) - Brier(mid); their SD and SE
-  (SD / sqrt(days)). Only these two numbers and the day count are printed and copied into section 6. Not run yet.
+  (SD / sqrt(days)). Only these two numbers and the day count are printed and copied into section 6. Run 2026-11-26
+  (section 6).
+- **PROBE22 results (runs of 2026-11-27 04:13Z and 2026-12-02, research/results/probe22.md; counts and hashes only):**
+  (a) hourly candles for BTC and ETH cover June to October 2026 completely; (d) history reaches back to 2021-03-24 and
+  is not rolling (the oldest candle was the same on both days); (b) done another way, because "latest candles against
+  the clock" would read November data, which section 1 forbids: the hourly candles of 2026-10-15 were compared in
+  memory with that day's 1-minute candles, and all 14 hours tested matched for both currencies with the timestamp
+  marking the START of the hour (so a candle stamped T is final at T + 3600 s, as section 2 already allows); (c) the
+  revision week 2026-10-01..08 (168 candles each) hashed the same on both days for both currencies. Decision recorded
+  before the freeze: no live DVOL recorder is needed for stage 2.
 - Then: statistics review of the final text (agents/statistician.md); findings in CHANGELOG.md with this file's
   SHA-256. research/plan22.py is written after the freeze, reuses plan15.py's functions by source hash, is code-reviewed
   and frozen before the first DVOL download. Where code and text differ, the text wins, by a dated amendment before any

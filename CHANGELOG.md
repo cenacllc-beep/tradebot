@@ -2604,3 +2604,14 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   given to the wrong job) and 9 findings fixed.
 - Open: CLAUDE.md is not yet updated for the opt-in NVIDIA key on the PC (a rule change the user confirms himself);
   Kalshi's portfolio_value excluding cash is unverified; one real signed-out scheduled run must show the key decrypts.
+
+## 2026-12-02 (about 10:15 La Paz) - PLAN22 frozen
+- PROBE22 second run (2026-12-02): the revision week hashed the same as on 2026-11-27 for BTC and ETH; history is not
+  rolling (back to 2021-03-24); June-October fully covered; hourly timestamps mark the start of the hour (14 of 14 hours,
+  Oct 15 hourly vs 1-minute, in memory only). Recorded in PLAN22 section 7: no live DVOL recorder is needed; step (b)
+  was done by that comparison because November data is forbidden. No DVOL value was saved or printed.
+- Final statistics re-check: ready to freeze; one text correction applied (stage 1's last-level detectable difference
+  about 0.0019 BTC / 0.0018 ETH, not 0.0021; the end-to-end power note marked optimistic for Q-A).
+- **research/PLAN22.md frozen. SHA-256 59eab0f34b99a30ca38919a7a782ea6bb194a8719f31fa77d46b70c068f5d1bf.** Next:
+  research/plan22.py written to it, code-reviewed and frozen before the first DVOL download. Research only; expected
+  result: no edge shown.
