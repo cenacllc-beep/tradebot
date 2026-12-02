@@ -751,19 +751,27 @@
  },
  "revision_check": {
   "BTC": {
-   "note": "needs a run 24+ hours after this one",
-   "verdict": "not yet"
+   "compared_with": [
+    "2026-11-27T04:13:28Z"
+   ],
+   "count_changed": [],
+   "differs_from": [],
+   "verdict": "same"
   },
   "ETH": {
-   "note": "needs a run 24+ hours after this one",
-   "verdict": "not yet"
+   "compared_with": [
+    "2026-11-27T04:13:28Z"
+   ],
+   "count_changed": [],
+   "differs_from": [],
+   "verdict": "same"
   }
  },
  "rolling": {
-  "BTC": "not yet (needs a run 24+ hours later)",
-  "ETH": "not yet (needs a run 24+ hours later)"
+  "BTC": "oldest candle unchanged",
+  "ETH": "oldest candle unchanged"
  },
- "run_utc": "2026-11-27T04:13:28Z",
+ "run_utc": "2026-12-02T13:47:21Z",
  "runs": [
   {
    "oldest_ms": {
@@ -782,6 +790,24 @@
    },
    "run_s": 1795752808.6368701,
    "run_utc": "2026-11-27T04:13:28Z"
+  },
+  {
+   "oldest_ms": {
+    "BTC": 1616544000000,
+    "ETH": 1616544000000
+   },
+   "revision": {
+    "BTC": {
+     "candles": 168,
+     "sha256": "ae22d51c21e4ca091b02477eb89cd11d0b4ac25f3774b3df55ebbc2b5ea255a9"
+    },
+    "ETH": {
+     "candles": 168,
+     "sha256": "784e0e83c0549a5e4bffb6a6e19c4b171f8cf3793a8293c255982f0bfd3ea79e"
+    }
+   },
+   "run_s": 1796219241.6760378,
+   "run_utc": "2026-12-02T13:47:21Z"
   }
  ]
 }
