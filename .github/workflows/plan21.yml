@@ -1,0 +1,90 @@
+# PLAN21 (research only, research/PLAN21.md): the walk-forward learning engine. Each month every candidate is refitted
+# on the past only and frozen (from the 1st 00:10 La Paz, retried hourly until the 2nd 23:59), scored once from the
+# 8th of the next month (0.5% screen, 2.5% confirmation month with Holm, one e-process per candidate), and a confirmed
+# 15-minute candidate runs a 42-day forward paper stage. It reads live20's files (research/data/live20/), PLAN20's
+# series table and the trial's trial/paper.db (read-only; the freeze reads it as committed at or before the cutoff, so
+# the checkout keeps the full history). No network use of its own, no package, no key: it never places, changes or
+# cancels an order, never imports live.py, never writes paper.db, live.db or trial/, and commits only
+# research/results/plan21* and research/data/plan21/ (it refuses to commit anything else; research/data/ is ignored by
+# the repository's .gitignore, so research/data/plan21 is added with -f). La Paz is UTC-4 all year.
+# Not active until this file is copied to .github/workflows/ (after the code review and the identity record).
+name: PLAN21 walk-forward learning engine (research)
+on:
+  schedule:
+    - cron: "10 4-23 1 * *"   # the 1st, 00:10-19:10 La Paz: the freeze, hourly
+    - cron: "10 * 2 * *"      # 1st 20:10 - 2nd 19:10 La Paz: freeze retries
+    - cron: "10 0-3 3 * *"    # 2nd 20:10-23:10 La Paz: the last freeze retries (the window closes at 23:59:59)
+    - cron: "25 5 8-31 * *"   # from the 8th, 01:25 La Paz daily: the score (once, retried until done) and the paper stage
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "auto (what is due) | identity (once, after the code review) | status"
+        required: true
+        type: choice
+        options: [status, auto, identity]
+concurrency:
+  group: tradebot-plan21
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          ref: main
+          fetch-depth: 0   # full history: trial/paper.db as committed at the cutoff, and the once-only guards
+          filter: blob:none   # commits and trees only; file contents are fetched when checked out or read
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Refuse a second identity record
+        if: github.event_name == 'workflow_dispatch' && inputs.stage == 'identity'
+        run: |
+          if git log --oneline -- research/results/plan21_identity.json | grep -q .; then
+            echo "research/results/plan21_identity.json was committed once: it is stored once"; exit 1
+          fi
+      - name: Refuse to run if any PLAN21 record was ever deleted or the identity record differs from its commit
+        if: github.event_name != 'workflow_dispatch' || inputs.stage != 'identity'
+        run: |
+          gone=$(git log --diff-filter=D --name-only --format= -- research/results/plan21 research/results/plan21_identity.json | grep . || true)
+          if [ -n "$gone" ]; then echo "PLAN21 records were deleted in the history (stored once, never removed):"; echo "$gone"; exit 1; fi
+          f=research/results/plan21_identity.json
+          if git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
+            git diff --quiet HEAD -- "$f" || { echo "$f differs from the commit: stopping"; exit 1; }
+          fi
+      - name: Run the stage
+        env:
+          TZ: UTC
+          PYTHONIOENCODING: utf-8
+          STAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.stage || 'auto' }}
+        run: |
+          case "$STAGE" in
+            auto|identity|status) python research/plan21.py "$STAGE" ;;
+            *) echo "unknown stage $STAGE"; exit 1 ;;
+          esac
+      - name: Save research/results/plan21* and research/data/plan21/ in the repository (and nothing else)
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.stage != 'status')
+        env:
+          STAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.stage || 'auto' }}
+        run: |
+          others=$(git status --porcelain --untracked-files=all | grep -v -E '^.. "?research/(results/plan21|data/plan21/)' || true)
+          if [ -n "$others" ]; then echo "refusing to commit: files outside research/results/plan21* and research/data/plan21/ changed:"; echo "$others"; exit 1; fi
+          big=$(find research/results research/data -path 'research/results/plan21*' -type f -size +50M -o -path 'research/data/plan21/*' -type f -size +50M)
+          if [ -n "$big" ]; then echo "refusing to commit files over 50 MB:"; echo "$big"; exit 1; fi
+          find research/results research/data -path 'research/results/plan21*' -name '*.tmp' -type f -delete -o -path 'research/data/plan21/*' -name '*.tmp' -type f -delete
+          git config user.name "tradebot-runner"
+          git config user.email "tradebot-runner@users.noreply.github.com"
+          git add -A -- 'research/results/plan21*'
+          if [ -d research/data/plan21 ]; then git add -A -f -- research/data/plan21; fi
+          git diff --cached --name-only | grep -v -E '^research/(results/plan21|data/plan21/)' && { echo "refusing: staged files outside research/results/plan21* and research/data/plan21/"; exit 1; }
+          git diff --cached --name-only --diff-filter=D | grep . && { echo "refusing: a PLAN21 record would be deleted"; exit 1; }
+          git commit -m "PLAN21 $STAGE $(date -u +%FT%H:%MZ)" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5 6; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 10))
+            git pull --rebase origin main || { git rebase --abort 2>/dev/null || true; }
+          done
+          exit 1

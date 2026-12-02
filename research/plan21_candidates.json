@@ -1,0 +1,5 @@
+{
+ "plan": "research/PLAN21.md",
+ "note": "PLAN21 section 4: append-only candidate registry. Each entry is appended, never edited or removed; it must be registered by the 25th of the month before its first scored month, statistics-reviewed, and recorded in CHANGELOG.md with this file's new SHA-256 (research/plan21.py checks that at every freeze and score). At most 2 new registrations a month; at most 2 successors per original idea. The starting candidates S1-S4 are fixed in the plan (research/plan21.py STARTING) and are not listed here. Fields: id, registered (La Paz time with offset), origin, first_month (YYYY-MM), data, fit, rule, statistic, floors, placebo, eprocess ({L} for a 15-minute candidate), reviewed, kind (p20ridge | rain_cal | rain_mix), params, optional supersedes, and sha256 (SHA-256 of the entry's canonical JSON without sha256: sort_keys, separators (',', ':')).",
+ "candidates": []
+}

@@ -2630,3 +2630,18 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   were mostly asks already at $1.00 or quiet markets: the gauge is priced in. The gauge matched Kalshi's result on 2,915
   of 2,933 markets. Under section 11a the test is not re-run; a filtered radar product (for example MRMS) would be a new
   idea with its own plan. Registry: PLAN11 FAILED (to be set at the next registry deploy).
+
+## 2026-12-02 (about 15:40 La Paz) - research/plan21.py built to the frozen PLAN21; r100 deployed
+- research/plan21.py, tests/test_plan21.py, cloud/workflows/plan21.yml (+ .github copy), research/plan21_candidates.json.
+  PLAN21.md unchanged (SHA-256 6bc9db27...a9ca448). Code review (10 findings, all fixed: start conditions read only from
+  result files with their plan hash and the file's SHA-256 in CHANGELOG; registration time and append-only from git
+  history; a stopped e-process blocks; no retirement or supersession while a confirmation is pending; exact origin
+  match; paper-stage fixes; no patching of live20) and a re-check (fixed: the window re-checked before each fit and any
+  freeze row at or after the 2nd 23:59 La Paz counts as missed; re.fullmatch; a shallow clone fails closed; the
+  committer date is the registration time). A freeze after the window records the month "missed" once and fits
+  nothing. All PLAN21 tests passed. Standard library only.
+- **Candidate registry research/plan21_candidates.json (empty), SHA-256
+  97869823866bf814da1941b3e38b474ba3feddfec6c894ed7e987f1744b3c54c.**
+- r100: registry.py on the PC (PLAN11 FAILED); the PC copy equalled the repository's previous version; backed up to
+  backups\code_pre_r100.
+- Checked today on the PC: the backup report of the 2:51 PM settle reads "All clear", freshness all current (17 checks).
