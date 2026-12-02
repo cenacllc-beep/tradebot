@@ -2677,3 +2677,38 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   statistics review of 2026-11-26 had warned that August agreement was about 94%). A frozen floor: no score was
   computed, so there is nothing to review beyond the agreement count; under section 11a the test is not re-run.
   Stage 2 does not run. Registry: PLAN22 FAILED (at the next registry deploy). No real-money effect.
+
+## 2026-12-02 (about 17:30 La Paz) - r?: real-money cap lowered to $10; trades not made by the bot tracked (presentation and alerts only)
+- User, 17:05: "lets fully implement all your recommendations".
+- live.py: MAX_AT_RISK 50.0 -> 10.0 (a tightening: fewer or smaller orders, never more). Nothing else in live.py's locks,
+  limits or order paths changed; STAKE stays $25, the daily loss stop $2.50 and the 25% end rule unchanged. Docstrings,
+  real_view.MAX_AT_RISK, dashboard.py's account tile ("At most $10 at risk at once."), README.md, docs/ARCHITECTURE.md
+  updated. Left on purpose (frozen or historical): research/nov11.py, research/PLAN10.md, strategy.py comments,
+  docs/HISTORY.md, earlier CHANGELOG entries. CLAUDE.md section 3a still says $50: to be updated by the main session.
+- tests/test_live.py: asserts the $10 cap (section 5) and that a demo test order is refused over $10 (section 12).
+  Sections 6 to 12's demo orders test other rules with many test orders left open, so they run under a TEST-ONLY $50
+  cap, restored to live.py's value in section 12 (commented in the test).
+- New account_alerts.py (presentation and alerts only; reads only logs/account.json, account_history.jsonl and
+  logs/user_settings.json; no live.py, no databases, no network; never blocks, cancels or places anything): net of
+  Kalshi trades not made by the bot over the last 7 days and since the previous saved reading = revenue - cost - fee per
+  settled "you" market; void = -fee; "mixed" markets count the hand share by contract count. Marked "approximately",
+  with the reasons, for void, mixed, hand sells before settlement and missing fields.
+- Alert level: logs/user_settings.json "manual_alert_usd" (a number from 1 to 100), else MANUAL_ALERT_USD = 5.00
+  (get_manual_alert_usd; added at the coordinator's request for the settings page; settings.py not edited).
+- real_view.py: "Your own trades (not the bot): last 7 days net $X (N fills)" under the account tiles, with the since-
+  last-reading figure and the reasons it is approximate (all escaped); dashboard.py passes the level it read.
+- ops/pc_report.py: settle and evening reports add a MANUAL TRADES problem line (and so the toast) when that 7-day net
+  loss is more than the level; it has a dollar figure, so it never goes to the AI. A missing or damaged snapshot adds nothing.
+- tests/test_account_alerts.py (in run_all.py): arithmetic (yes/no/scalar/void, mixed, windows, since-last-reading),
+  the level (1 to 100, else $5.00), the toast and AI redaction, escaping. Fake data only.
+- Independent review: not yet done (CLAUDE.md section 6 asks for agents/code-reviewer.md before shipping).
+
+## 2026-12-02 (evening, La Paz) - MRMS approval recorded; PLAN23 and PLAN24 drafts
+- User: "lets fully implement all your recommendations", then "approved"; asked in so many words, answered "Yes, approve
+  MRMS": recorded in CLAUDE.md section 3 (PLAN24 only, after its review and freeze; noaa-mrms-pds.s3.amazonaws.com
+  read-only; eccodes and numpy pinned on GitHub's runner only).
+- research/PLAN23.md (limit-order copies vs taker copies, forward paper test) revised after its statistics review
+  (primary now mark-to-market at the day start; day-clustered t only; subgroups, missing-data and backstop rules).
+  Measured before the freeze from trial/paper.db's shadow_moves (prices only): the overnight mid move over 1,465 v3 rain
+  markets since Nov 3 has an SD of 5.0c; the plan keeps its conservative 10c assumption. Final re-check pending.
+- research/PLAN24.md (NOAA MRMS quality-controlled radar) written; statistics review pending. Neither plan is frozen.
