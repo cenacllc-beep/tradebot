@@ -2669,3 +2669,11 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   archive only for explicit 2027 tickers (the archive ignores time filters, probe18.json); stage 2 covers only assets
   that passed stage 1; host checks, no redirects and pinned transport functions; date guards raise instead of assert;
   one shared time budget; the terms reading stated in the stage 2 report; nits. All tests passed.
+
+## 2026-12-02 (about 16:05 La Paz) - PLAN22 stage 1 scored once: not testable, the plan ends
+- Freeze, DVOL download (Jun-Oct), fit (m BTC 0.803, ETH 0.740; neither at a bound) and the single score ran on GitHub.
+  Verdict: no edge shown; all four tests not testable, because Coinbase's direction agreed with Kalshi's result in only
+  95.0% (BTC) and 95.3% (ETH) of the 8,707 Jun-Aug fit windows, under the plan's 97% line (PLAN22 section 1; the
+  statistics review of 2026-11-26 had warned that August agreement was about 94%). A frozen floor: no score was
+  computed, so there is nothing to review beyond the agreement count; under section 11a the test is not re-run.
+  Stage 2 does not run. Registry: PLAN22 FAILED (at the next registry deploy). No real-money effect.
