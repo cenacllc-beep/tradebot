@@ -2645,3 +2645,17 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - r100: registry.py on the PC (PLAN11 FAILED); the PC copy equalled the repository's previous version; backed up to
   backups\code_pre_r100.
 - Checked today on the PC: the backup report of the 2:51 PM settle reads "All clear", freshness all current (17 checks).
+
+## 2026-12-02 (about 16:00 La Paz) - CLAUDE.md slimmed (the user's choice, to cut usage)
+- User: "we use up our token/ usage limit very quickly"; asked which saving to apply, chose "Slim CLAUDE.md". CLAUDE.md is
+  loaded by every session, agent and scheduled report; 81,431 -> 39,078 characters (about 20k -> 10k tokens).
+- Moved verbatim, nothing deleted: section 4 (code layout) to docs/CODE_LAYOUT.md; section 5b (every research plan's
+  record) to docs/RESEARCH_PLANS.md; section 9 (status) and section 12 (dated rules log) to docs/HISTORY.md. Every other
+  section, including sections 3 and 3a (the hard rules and live.py), is unchanged word for word (checked by script).
+  A new section 5b lists the standing rules from the research plans (research and paper only; frozen plans change only
+  by an amendment the user approves; v3's code unchanged while PLAN7 runs; PLAN8/PLAN9 freezes; the airport-forecast
+  rules; PLAN15F, PLAN19, PLAN21 rules; no auto-promotion to real money). Pointers to the moved files are in place.
+- Also checked: graphify 0.9.106 is installed and working in the cloud session (graph rebuilt in 14 s; a query returns
+  about 2k tokens instead of reading whole files); its hooks are in .claude/settings.json.
+- PLAN21: identity stored (6f95db8); December freeze ran inside its window at 15:36 La Paz: all four starting
+  candidates wait (PLAN20's score, PLAN15's score, the final looks of PLAN7/8/9), so no slot was used; nothing fitted.
