@@ -1,0 +1,200 @@
+# PLAN24 (research only, research/PLAN24.md, frozen 2026-12-02): NOAA's quality-controlled radar (MRMS) against Kalshi's
+# intraday rain price, market days 2026-11-11..2027-02-28, scored once from 2027-03-08 (2027-03-15 at the latest).
+# Public data only: noaa-mrms-pds.s3.amazonaws.com (anonymous S3 list and get, at most 2 requests a second), Kalshi's
+# public API (market and candle GETs) and, for the gauge, PLAN11's frozen METAR reader (mesonet.agron.iastate.edu).
+# It never places, changes or cancels an order, never touches trial/, paper.db or live.db.
+# Station extracts, listings, markets, candles, METAR and the signals live in workflow storage: the artifact
+# "plan24-store", renewed by every run (90-day retention), taken only from this workflow's own runs on main in this
+# repository (never from a fork or a pull request). The signals file is also kept as its own artifact
+# "plan24-signals". The repository gets only research/results/plan24* (identity, probe, the signals file's SHA-256,
+# the result) and research/data/plan24/ (completeness counts and the package lock). Nothing else is committed.
+# No raw MRMS file is kept: each is decoded in memory and reduced at once.
+# Order (plan sections 4 and 6): freeze (once) -> probe (once; a failed probe stops the plan until an amendment) ->
+# daily (markets + download, resumable, 300-minute budget; failures are tried again on every later run) -> final
+# (one last download pass after 2027-03-03, once February's METAR is out; what still fails is stored missing) ->
+# signals (once) -> score (once, from 2027-03-08).
+# Recovery of a lost store (artifact expired or deleted): run daily until "still to fetch" is all zero (everything is
+# downloaded again), then final, then signals: the signals are kept only if their SHA-256 equals the committed one.
+# Packages, runner only: eccodes, eccodeslib and numpy pinned exactly. Their dependencies (attrs, cffi, findlibs,
+# pycparser, eckitlib, ...) are pinned through research/data/plan24/requirements.lock: the first install (the probe)
+# writes `pip freeze` there and every later run installs exactly that list with --no-deps and then `pip check`.
+# --require-hashes is not used: the hashes cannot be fetched and checked from here before the first runner install,
+# and a hash list written by the runner itself would add no protection over the exact versions it records.
+# Switched on only after the code review: until then this file lives in cloud/workflows only.
+name: PLAN24 MRMS radar vs the intraday rain price (research)
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "freeze (once) | probe (once) | daily (markets + download) | final (last download pass) | signals (once) | score (once) | status"
+        required: true
+        type: choice
+        options: [status, freeze, probe, daily, final, signals, score]
+  schedule:
+    - cron: "17 9 * * *"   # daily batch at 09:17 UTC (markets + download), same 2 requests a second
+concurrency:
+  group: tradebot-plan24
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      STAGE: ${{ github.event_name == 'schedule' && 'daily' || inputs.stage }}
+      PLAN24_STORE: ${{ github.workspace }}/../plan24_store
+      TZ: UTC
+      PYTHONIOENCODING: utf-8
+      LOCK: research/data/plan24/requirements.lock
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          ref: main
+          fetch-depth: 0   # full history: the once-only guards and the segment boundary read it
+          filter: blob:none
+      - name: Full history with file contents (freeze only, for git log -S)
+        if: env.STAGE == 'freeze'
+        run: git fetch --refetch --no-filter origin main
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Refuse a second freeze
+        if: env.STAGE == 'freeze'
+        run: |
+          if git log --oneline -- research/results/plan24_identity.json | grep -q .; then
+            echo "already frozen: research/results/plan24_identity.json was committed once"; exit 1
+          fi
+      - name: Refuse every later stage unless the identity record is committed and unchanged
+        if: env.STAGE != 'freeze' && env.STAGE != 'status'
+        run: |
+          f=research/results/plan24_identity.json
+          git ls-files --error-unmatch "$f" >/dev/null 2>&1 || { echo "$f is not committed: run freeze first"; exit 1; }
+          git diff --quiet HEAD -- "$f" || { echo "$f differs from the commit: stopping"; exit 1; }
+      - name: Refuse a second probe
+        if: env.STAGE == 'probe'
+        run: |
+          if git log --oneline -- research/results/plan24_probe.json | grep -q .; then
+            echo "research/results/plan24_probe.json was committed once: the probe runs once"; exit 1
+          fi
+      - name: Refuse any stage after the probe unless the probe is committed, unchanged and passed
+        if: env.STAGE == 'daily' || env.STAGE == 'final' || env.STAGE == 'signals' || env.STAGE == 'score'
+        run: |
+          f=research/results/plan24_probe.json
+          git ls-files --error-unmatch "$f" >/dev/null 2>&1 || { echo "$f is not committed: run probe first"; exit 1; }
+          git diff --quiet HEAD -- "$f" || { echo "$f differs from the commit: stopping"; exit 1; }
+          python -c "import json,sys; sys.exit(0 if json.load(open('$f')).get('passed') is True else 1)" || { echo "the probe failed: the plan stops until an amendment"; exit 1; }
+      - name: Refuse everything after a score; a score only after committed signals
+        if: env.STAGE == 'daily' || env.STAGE == 'final' || env.STAGE == 'signals' || env.STAGE == 'score'
+        run: |
+          for f in research/results/plan24_result.json research/results/plan24_result.md; do
+            if git log --oneline -- "$f" | grep -q .; then echo "$f was committed once: the plan is scored once"; exit 1; fi
+          done
+          if [ "$STAGE" = score ]; then
+            s=research/results/plan24_signals_sha256.json
+            git ls-files --error-unmatch "$s" >/dev/null 2>&1 || { echo "$s is not committed: run signals first"; exit 1; }
+            git diff --quiet HEAD -- "$s" || { echo "$s differs from the commit: stopping"; exit 1; }
+          fi
+      - name: Restore the store and the signals (artifacts of this workflow's runs on main in this repository only)
+        if: env.STAGE == 'daily' || env.STAGE == 'final' || env.STAGE == 'signals' || env.STAGE == 'score'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
+        run: |
+          mkdir -p "$PLAN24_STORE"
+          runs=$(gh api "repos/$REPO/actions/workflows/plan24.yml/runs?branch=main&per_page=100" \
+                 --jq ".workflow_runs[] | select(.head_branch == \"main\" and .head_repository.id == $REPO_ID and .repository.id == $REPO_ID and .event != \"pull_request\" and .event != \"pull_request_target\" and .id != ${{ github.run_id }}) | .id")
+          latest() {   # newest unexpired artifact named $1 among those runs (the API lists runs newest first)
+            for r in $runs; do
+              a=$(gh api "repos/$REPO/actions/runs/$r/artifacts?name=$1" --jq '[.artifacts[] | select(.expired == false)] | first | .id // empty')
+              if [ -n "$a" ]; then echo "$a"; return; fi
+            done
+          }
+          id=$(latest plan24-store)
+          if [ -n "$id" ]; then
+            gh api "repos/$REPO/actions/artifacts/$id/zip" > "$RUNNER_TEMP/store.zip"
+            unzip -q -o "$RUNNER_TEMP/store.zip" -d "$PLAN24_STORE"
+            echo "store restored from artifact $id"
+          elif git ls-files --error-unmatch research/data/plan24/counts.json >/dev/null 2>&1; then
+            echo "WARNING: no plan24-store artifact although work was done before (expired or deleted)."
+            echo "Recovery: this and later daily runs download everything again; then final, then signals (kept only if"
+            echo "they reproduce the committed SHA-256)."
+          else
+            echo "no store yet: first daily run"
+          fi
+          if [ ! -f "$PLAN24_STORE/signals.json.gz" ]; then
+            sid=$(latest plan24-signals)
+            if [ -n "$sid" ]; then
+              gh api "repos/$REPO/actions/artifacts/$sid/zip" > "$RUNNER_TEMP/signals.zip"
+              unzip -q -o "$RUNNER_TEMP/signals.zip" -d "$PLAN24_STORE"
+              echo "signals restored from artifact $sid"
+            fi
+          fi
+      - name: Install the pinned packages (runner only)
+        if: env.STAGE == 'probe' || env.STAGE == 'daily' || env.STAGE == 'final'
+        # ecCodes as PLAN10 pinned it (PyPI, checked 2026-11-13): eccodes 2.50.0 with its Linux library eccodeslib
+        # 2.50.0.33; numpy as PLAN11 pinned it. Every dependency is then held to the lock file (see the top).
+        run: |
+          if [ -f "$LOCK" ]; then
+            python -m pip install --disable-pip-version-check --no-deps -r "$LOCK"
+          else
+            [ "$STAGE" = probe ] || { echo "$LOCK is missing: the probe writes it; stopping"; exit 1; }
+            python -m pip install --disable-pip-version-check "numpy==2.3.4" "eccodes==2.50.0" "eccodeslib==2.50.0.33"
+            mkdir -p research/data/plan24
+            python -m pip freeze --all --exclude pip --exclude setuptools --exclude wheel > "$LOCK"
+            echo "lock written:"; cat "$LOCK"
+          fi
+          python -m pip check
+          grep -qx "numpy==2.3.4" "$LOCK" && grep -qx "eccodes==2.50.0" "$LOCK" && grep -qx "eccodeslib==2.50.0.33" "$LOCK" \
+            || { echo "the lock does not hold the pinned top-level versions"; exit 1; }
+          python -c "import eccodes; print('ecCodes API', eccodes.codes_get_api_version())"
+      - name: Run the stage
+        run: |
+          case "$STAGE" in
+            daily) python research/plan24.py markets && python research/plan24.py download --budget-minutes 300 ;;
+            final) python research/plan24.py markets && python research/plan24.py download --budget-minutes 300 --final ;;
+            freeze|probe|signals|score|status) python research/plan24.py "$STAGE" ;;
+            *) echo "unknown stage $STAGE"; exit 1 ;;
+          esac
+      - name: Keep the workflow store (artifact, renewed by every run)
+        if: always() && (env.STAGE == 'daily' || env.STAGE == 'final' || env.STAGE == 'signals' || env.STAGE == 'score')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: plan24-store
+          path: ${{ env.PLAN24_STORE }}
+          retention-days: 90
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - name: Keep the signals file as its own artifact
+        if: always() && (env.STAGE == 'signals' || env.STAGE == 'score')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: plan24-signals
+          path: ${{ env.PLAN24_STORE }}/signals.json.gz
+          retention-days: 90
+          if-no-files-found: ignore
+      - name: Save research/results/plan24* and research/data/plan24/ in the repository (and nothing else)
+        if: always() && env.STAGE != 'status'
+        run: |
+          others=$(git status --porcelain --untracked-files=all | grep -v -E '^.. "?research/(results/plan24|data/plan24/)' || true)
+          if [ -n "$others" ]; then echo "refusing to commit: files outside research/results/plan24* and research/data/plan24/ changed:"; echo "$others"; exit 1; fi
+          big=$(find research/results research/data -path 'research/results/plan24*' -type f -size +5M -o -path 'research/data/plan24/*' -type f -size +5M)
+          if [ -n "$big" ]; then echo "refusing to commit files over 5 MB:"; echo "$big"; exit 1; fi
+          grib=$(find research -path '*plan24*' -type f \( -name '*.grib2' -o -name '*.grib2.gz' -o -name '*.json.gz' \) 2>/dev/null || true)
+          if [ -n "$grib" ]; then echo "refusing to commit radar files or store data:"; echo "$grib"; exit 1; fi
+          find research/results research/data -path 'research/results/plan24*' -name '*.tmp' -type f -delete -o -path 'research/data/plan24/*' -name '*.tmp' -type f -delete
+          git config user.name "tradebot-runner"
+          git config user.email "tradebot-runner@users.noreply.github.com"
+          git add -A -- 'research/results/plan24*'
+          if [ -d research/data/plan24 ]; then git add -A -f -- research/data/plan24; fi
+          git diff --cached --name-only | grep -v -E '^research/(results/plan24|data/plan24/)' && { echo "refusing: staged files outside research/results/plan24* and research/data/plan24/"; exit 1; }
+          git commit -m "PLAN24 $STAGE $(date -u +%FT%H:%MZ)" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5 6; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 10))
+            git pull --rebase origin main || { git rebase --abort 2>/dev/null || true; }
+          done
+          exit 1

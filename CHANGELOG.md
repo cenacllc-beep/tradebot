@@ -2760,3 +2760,19 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - Code review: no blocker; fixed: a unique temp file per save (threaded server), a damaged settings file is refused
   rather than overwritten, the kill runner gets no console input and the route reads at most 256 bytes, clearer wording,
   strict ASCII digits. Left: "$10" typed in the page text (matches live.MAX_AT_RISK today). Tests passed (settings, ui).
+
+## 2026-12-03 (about 10:55 La Paz) - r102 deployed to the PC; PLAN24 code
+- r102 on the PC: live.py (cap $10), real_view.py, dashboard.py, ops/pc_report.py, account_alerts.py (new), settings.py,
+  their tests, CLAUDE.md and docs. Every PC file equalled its repository version before these changes (CLAUDE.md the
+  r101 version, e1a5a85); backed up to backups\code_pre_r102. tests/run_all.py: the PC's copy plus one line. On the PC:
+  test_live, test_account_alerts, test_pc_report and test_real_view pass; `live.py status` reads "cash $7.69, at risk
+  $1.09 (cap $10.00)"; the dashboard rebuilt.
+- research/plan24.py, tests/test_plan24.py, cloud/workflows/plan24.yml, built to the frozen PLAN24 (SHA f8b719d6...).
+  Code review: 3 blockers (a corrupt file could stall every run; the working-store artifact could be taken from a fork
+  pull request; the boundary line below), all fixed; should-fix items fixed (no-coverage stations left out before any
+  scored data; S missing unless every cell is valid; signals recovery and a separate signals artifact; daily download;
+  failed reads retried until a final pass; the delay and MRMS-version summaries; the gauge yes/no computed at the score;
+  full-history fetch for the freeze; exact top-level package pins, dependencies held to a lock the probe writes). The
+  rule-firing reading (a rule keeps checking later times when there is no price or the ask is over its cap) matches
+  PLAN11's code. All PLAN24 tests passed. METAR comes through IEM (approved for research, section 7).
+- PLAN24 freeze commit time: 2026-12-02T21:16:20Z
