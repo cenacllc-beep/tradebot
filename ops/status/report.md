@@ -1,17 +1,13 @@
-**Status Report — 2026-12-03 03:01 UTC**
+**Status Report — GitHub Actions & Data Feeds**
 
-### 1. `live20.yml` (stale — no run for 5.4 h, schedule allows 3 h)
-**Likely cause:** The scheduled trigger didn’t fire (cron mis-match, workflow disabled, or GitHub Actions quota/execution delay).  
-**Next step:** Open the workflow in the Actions tab, check “Run workflow” → “Run workflow” manually once; if it runs, the schedule config is the issue.
+1. **plan23.yml — scheduled but never run**  
+   *Likely cause*: The cron schedule hasn’t fired yet, or the workflow file has a syntax error that prevents scheduling.  
+   *Next step*: Open the workflow file, verify the `on.schedule.cron` expression, then use “Run workflow” manually to confirm it executes.
 
-### 2. `plan19.yml` (stale — no run for 5.6 h, schedule allows 3 h)
-**Likely cause:** Same class of issue as `live20.yml` — scheduled trigger not executing.  
-**Next step:** Same as above: trigger a manual run to confirm the workflow itself works, then inspect the cron syntax and repository Actions settings.
+2. **tradebot-settle.yml — no run for 27.2 h (schedule allows 26 h)**  
+   *Likely cause*: The last scheduled run failed or was skipped (quota exhaustion, missing permissions, or a silent error).  
+   *Next step*: Check the workflow’s run history for the last attempt; look for red runs or “skipped” entries. Re-run the latest failed run manually to see the error.
 
-### 3. `research/data/plan19` (stale — last commit 5.6 h ago, limit 3 h)
-**Likely cause:** The job that commits fresh data (`plan19.yml`) hasn’t run, so no new commit was pushed.  
-**Next step:** Fix #2 first; once `plan19.yml` runs successfully, the data commit should resume automatically.
-
----
-
-**Note:** Your PC isn’t visible from here. If the workflows rely on a self-hosted runner on your machine, the runner may be offline — check that separately.
+3. **research/data/live20 — last commit 21 h ago (limit 6 h)**  
+   *Likely cause*: The local process that pushes fresh data to this path (likely running on your PC) hasn’t executed in over 21 hours.  
+   *Next step*: On your PC, verify the data-collection script/cron is still running and has network access to push commits. If it’s a GitHub Actions job, check that workflow for failures.
