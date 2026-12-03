@@ -2809,3 +2809,9 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   guard. Live20's sampling, settle, paper and save steps are unchanged.
 - Re-review: CONFIRMED. Left as is: the stop file is read from the run's own checkout, so on PLAN23's score day a
   running watchdog may start up to about four empty PLAN23 runs before the next live20 run sees the result.
+- Follow-up (same afternoon): GitHub also started live20 itself only once a day (Dec 1-3), so the watchdog would sleep
+  most of the day. Its last pass now runs `nudge.py --chain`, which queues the next live20 run unless one is already
+  waiting (GitHub's concurrency group holds it until the current run ends). That is at most one start per run of about
+  330 minutes, even when the log job fails. This gives live20's intended near-continuous logging (its hourly cron was
+  always meant to keep one run waiting). To stop it: disable live20.yml in GitHub, then cancel any waiting run.
+  Re-review: CONFIRMED.

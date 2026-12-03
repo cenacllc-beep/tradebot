@@ -79,7 +79,19 @@ head, wd = wf.split("\n  watchdog:\n")
 research = head.split("\n  # Watchdog")[0]
 assert "actions:" not in research and "nudge" not in research and "NUDGE" not in wf
 assert "actions: write" in wd and "persist-credentials: false" in wd and "pip" not in wd
-assert [l for l in wd.splitlines() if "python" in l] == ["            timeout 60 python3 ops/nudge.py || echo \"nudge failed; next time\""]
+assert [l.strip().split(" ||")[0] for l in wd.splitlines() if "python" in l] == ["timeout 60 python3 ops/nudge.py", "timeout 60 python3 ops/nudge.py --chain"]
+
+# --chain queues the next live20 run only when none is waiting (the running one does not count); never without --chain
+api, calls = fake({"backup-ai.yml": [dict(status="in_progress", created_at=iso(NOW))], "plan23.yml": [dict(status="in_progress", created_at=iso(NOW))],
+                   "live20.yml": [dict(status="in_progress", created_at=iso(NOW - 19000))]})
+N.main(["--chain"], token="t", api=api, now=NOW)
+assert [c[1] for c in calls if c[0] == "POST"] == ["/repos/%s/actions/workflows/live20.yml/dispatches" % N.REPO], calls
+api, calls = fake({"live20.yml": [dict(status="queued", created_at=iso(NOW - 60)), dict(status="in_progress", created_at=iso(NOW - 19000))]})
+N.main(["--chain"], token="t", api=api, now=NOW)
+assert not [c for c in calls if "live20.yml/dispatches" in c[1]], calls
+api, calls = fake({})
+N.main([], token="t", api=api, now=NOW)
+assert not [c for c in calls if "live20" in c[1]], calls
 
 # only the two named workflows; only dispatch (never cancel, approve, merge or secrets)
 src = open(os.path.join(WORK, "ops", "nudge.py")).read()

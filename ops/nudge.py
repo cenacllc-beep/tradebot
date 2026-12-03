@@ -11,6 +11,7 @@ workflow is left alone before its start time and once its stop file exists (PLAN
 score), so no empty runs are started. Standard library only.
 
   python ops/nudge.py           # check and start what is due
+  python ops/nudge.py --chain   # also queue the next live20 run (its last pass), unless one is already waiting
   python ops/nudge.py --dry     # say what it would do
 """
 import json, os, sys, time, urllib.error, urllib.request
@@ -25,6 +26,11 @@ WATCH = {
     "plan23.yml": (75, {}, "2026-12-08T00:00:00Z", "research/results/plan23_result.json"),   # hourly sampler; scored once
 }
 ACTIVE = ("queued", "in_progress", "waiting", "requested", "pending")
+WAITING = ("queued", "waiting", "requested", "pending")
+# live20 itself was started only about once a day (Dec 1-3), so the watchdog it hosts would sleep most of the day. At its
+# last pass the watchdog queues the next live20 run; GitHub's concurrency group holds it until this run ends and keeps at
+# most one waiting, and the chain stops when the workflow is disabled. At most one start per run (about 5.5 hours).
+CHAIN = "live20.yml"
 
 
 def call(method, path, token, body=None, timeout=30):
@@ -73,6 +79,15 @@ def main(argv, token=None, api=call, now=None):
             print("nudge: %s: %s (%s)" % (wf, ("started" if not dry else "would start") if go else "left alone", why))
         except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
             print("nudge: %s: check failed (%s); next time" % (wf, type(e).__name__))
+    if "--chain" in argv:
+        try:
+            runs = api("GET", "/repos/%s/actions/workflows/%s/runs?per_page=5" % (REPO, CHAIN), token).get("workflow_runs", [])
+            go = not any(r.get("status") in WAITING for r in runs)
+            if go and not dry:
+                api("POST", "/repos/%s/actions/workflows/%s/dispatches" % (REPO, CHAIN), token, {"ref": "main", "inputs": {}})
+            print("nudge: %s: %s" % (CHAIN, ("next run queued" if not dry else "would queue the next run") if go else "a run is already waiting"))
+        except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+            print("nudge: %s: chain failed (%s); the hourly schedule remains" % (CHAIN, type(e).__name__))
     return 0
 
 
