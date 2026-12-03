@@ -1,13 +1,11 @@
-**Status Report — GitHub Actions & Data Feeds**
+**Status Report**
 
-1. **plan23.yml — scheduled but never run**  
-   *Likely cause*: The cron schedule hasn’t fired yet, or the workflow file has a syntax error that prevents scheduling.  
-   *Next step*: Open the workflow file, verify the `on.schedule.cron` expression, then use “Run workflow” manually to confirm it executes.
+**1. plan24.yml — latest run failed**  
+**Likely cause:** The `actions/upload-artifact` step uses a path containing `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`). GitHub Actions rejects artifact paths with relative traversal. The upload step errors out, which marks the job failed even though the later commit/push succeeds after a rebase.  
+**Next step:** Edit the workflow to use an absolute path or a path relative to the workspace root (e.g., `${{ github.workspace }}/../plan24_store` or move the store inside the workspace).
 
-2. **tradebot-settle.yml — no run for 27.2 h (schedule allows 26 h)**  
-   *Likely cause*: The last scheduled run failed or was skipped (quota exhaustion, missing permissions, or a silent error).  
-   *Next step*: Check the workflow’s run history for the last attempt; look for red runs or “skipped” entries. Re-run the latest failed run manually to see the error.
+**2. plan23.yml — scheduled but has never run**  
+**Likely cause:** The schedule trigger may be misconfigured (wrong cron syntax, timezone assumption, or the workflow file isn’t on the default branch), or the schedule simply hasn’t fired yet.  
+**Next step:** Check the workflow’s `on.schedule.cron` value and confirm the file is on `main`. If the cron looks correct, wait for the next scheduled time or trigger a manual run to verify it works.
 
-3. **research/data/live20 — last commit 21 h ago (limit 6 h)**  
-   *Likely cause*: The local process that pushes fresh data to this path (likely running on your PC) hasn’t executed in over 21 hours.  
-   *Next step*: On your PC, verify the data-collection script/cron is still running and has network access to push commits. If it’s a GitHub Actions job, check that workflow for failures.
+**Note:** I cannot see your local PC; if plan23.yml was only added locally and not pushed, it will never run on GitHub.
