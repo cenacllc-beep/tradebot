@@ -56,6 +56,7 @@ TESTS=[("test_fix.py",[],"daily loss stop, migration, clear margin, single-look 
        ("test_learn.py",[],"learning report: pattern screen, read-only"),
        ("test_attribution.py",[],"win/loss attribution: Brier decomposition, luck vs skill vs fees, read-only"),
        ("test_real_view.py",[],"dashboard real-money section: same numbers as live.py, markers, read-only"),
+       ("test_account_alerts.py",[],"trades not made by the bot: 7-day net (yes/no/scalar/void, mixed), alert level, PC toast, escaping"),
        ("test_account_live.py",[],"real-money headline = Kalshi's account total, account history, run dashboard live (localhost only, snapshot only)"),
        ("test_markets.py",[],"Kalshi vs Polymarket research: retries, fees, prices"),
        ("test_settings.py",[],"settings page: NVIDIA key sent to GitHub's encrypted secret on stdin; localhost, one-time path, never stored"),

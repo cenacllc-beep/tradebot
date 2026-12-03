@@ -5,12 +5,19 @@
                                                                missing or still waiting (jobs.py's hourly job)
 
 It does on the PC what Claude's afternoon report, evening report and late-night scan check do in the cloud, so they go
-on when Claude hits its usage limit: it reads ONLY logs\\tasks.log (the latest block of that job), lists the same facts
+on when Claude hits its usage limit: it reads logs\\tasks.log (the latest block of that job), lists the same facts
 (markets and trades, the Brier line, the gate verdict as stored, the FRESHNESS line, live demo and prod lines, and every
 problem line from a narrow list: KILL SWITCH, TRADES BLOCKED, AUDIT, JOB LOCK, job failures, WAITING FOR NETWORK), and
 writes logs\\report_latest.md plus logs\\reports\\YYYY-MM-DD-<job>.md (the newest 30 are kept). logs\\ is git-ignored.
 Lines are attributed to a job by jobs.py's step markers ("----- <job> step: ..." / "----- <job> step end (exit N)");
 older logs without markers fall back to the most recently started job.
+
+Since 2026-12-02 (the user: "lets fully implement all your recommendations") the settle and evening reports also read
+live.py's account snapshot next to tasks.log (logs\\account.json and logs\\account_history.jsonl, read-only) and add a
+MANUAL TRADES problem line, which raises the toast, when the net loss of Kalshi trades NOT made by the bot over the last
+7 days is more than the alert level: logs\\user_settings.json's "manual_alert_usd" (1 to 100), else $5.00
+(account_alerts.get_manual_alert_usd; its docstring says how to change it). That line has a dollar figure, so it never goes to the AI. It only reports: nothing is
+blocked, cancelled or placed, and a missing or damaged snapshot adds nothing.
 
 The plain report is written first. Then, only when the user chose to keep the NVIDIA key on this PC (settings page;
 ops/pc_key.py), the job's status lines go to NVIDIA's API (integrate.api.nvidia.com, approved 2026-11-26) through
@@ -34,6 +41,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+if ROOT not in sys.path:
+    sys.path.append(ROOT)   # for account_alerts.py (after ops/, so nothing in the tradebot folder shadows ops' modules)
 LOG = os.path.join(ROOT, "logs", "tasks.log")
 KEEP = 30
 TAIL = 2 * 1024 * 1024
@@ -223,6 +232,17 @@ def facts(block, job, now=None):
         F["problems"].append("Tonight's scan did not log the next market day" + (": " + why[0] if why else "."))
     F["problems"] = _uniq(F["problems"])
     return F
+
+
+def manual_problem(logs_dir):
+    """The MANUAL TRADES line (account_alerts.alert_line) from logs_dir's account.json, or None. Never raises."""
+    try:
+        import account_alerts as AA
+        acct, hist = AA.read_snapshot(logs_dir)
+        return AA.alert_line(AA.manual_summary(acct, hist),
+                             AA.get_manual_alert_usd(os.path.join(logs_dir, "user_settings.json")))
+    except Exception:  # noqa: BLE001  (an alert helper never stops the report)
+        return None
 
 
 def _uniq(rows):
@@ -544,6 +564,9 @@ def report(job, log=None, key_loader=None, ai_factory=None, popen=subprocess.Pop
     else:
         b = latest(text, job)
         F = facts(b, job, now)
+        man = manual_problem(os.path.dirname(os.path.abspath(log)))   # account.json sits next to tasks.log
+        if man:
+            F["problems"] = _uniq(F["problems"] + [man])
         t0 = parse_stamp(b["start"]) if b else None
         day = time.strftime("%Y-%m-%d", time.localtime(t0 if t0 else now))
     rep_dir = os.path.join(logs_dir, "reports")

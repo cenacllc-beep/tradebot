@@ -20,8 +20,10 @@ import json
 import math
 from datetime import datetime, timedelta, timezone
 
+import account_alerts as AA   # trades not made by the bot: the same arithmetic as ops/pc_report.py's alert
+
 STAKE = 25.0          # live.STAKE: the user's own money, the base of the value, the daily stop and the end rule
-MAX_AT_RISK = 50.0    # live.MAX_AT_RISK
+MAX_AT_RISK = 10.0    # live.MAX_AT_RISK ($10 since 2026-12-02)
 DAILY_STOP = 2.5      # live.DAILY_STOP (10% of $25)
 DRAWDOWN = 0.25       # live.DRAWDOWN_PAUSE
 TZ = timezone(timedelta(hours=-4))   # tbcommon.clock: the one zone for shown times (La Paz, UTC-4)
@@ -597,16 +599,17 @@ def _by(x):
     return {"bot": "the bot", "mixed": "<b>the bot and you</b>"}.get(w, "<b>you (not the bot)</b>")
 
 
-def account_block(acct, now, table):
+def account_block(acct, now, table, history=None, alert_usd=None):
     """Kalshi's own view of the account (live.py snapshot, logs/account.json): cash, open positions, fills and settlements
-    of the last two weeks, each marked as the bot's or not. "" when there is no snapshot yet."""
+    of the last two weeks, each marked as the bot's or not, and the net of the trades not made by the bot
+    (account_alerts.py). "" when there is no snapshot yet."""
     try:
-        return _account_block(acct, now, table)
+        return _account_block(acct, now, table, history, alert_usd)
     except Exception as ex:   # a damaged snapshot never hides the rest of the real-money panel
         return '<h3>Kalshi account right now</h3><p class=neg>The account snapshot could not be shown (%s).</p>' % e(ex)
 
 
-def _account_block(acct, now, table):
+def _account_block(acct, now, table, history=None, alert_usd=None):
     if isinstance(acct, dict) and acct.get("env") not in (None, "prod"):
         return ('<h3>Kalshi account right now</h3><p class=note>The last snapshot is of the %s exchange (fake money), so it is '
                 'not shown here.</p>' % e(acct.get("env")))
@@ -631,6 +634,7 @@ def _account_block(acct, now, table):
          ("Open markets", str(len(pos)), "%d held only by the bot&#8217;s orders, %d with trades not by the bot." % (sum(1 for x in pos if x.get("bot")), sum(1 for x in pos if not x.get("bot")))),
          ("Trades not by the bot", str(len(mine)), "Fills in the last %d days made in the app or elsewhere." % int(acct.get("days") or 14))]
     out.append('<dl class=rtiles>%s</dl>' % "".join('<div><dt>%s</dt><dd>%s</dd><p>%s</p></div>' % (e(a), e(b), c) for a, b, c in t))
+    out.append(manual_block(acct, history, alert_usd))
     if other:
         out.append('<p class=neg>Kalshi shows trades the bot did not make. The bot&#8217;s loss stops and its value count only its own '
                    'bets, so these are outside every limit it keeps; they also use the cash it copies paper bets with.</p>')
@@ -653,7 +657,31 @@ def _account_block(acct, now, table):
     return "".join(out)
 
 
-def section(orders, events, paper, now, killed, stop_date, table, account=None, history=None):
+def manual_block(acct, history=None, alert_usd=None):
+    """'Your own trades (not the bot): last 7 days net $X (N fills)', the same since the previous saved reading, and why
+    the figure is approximate when it is (account_alerts.py; presentation only). alert_usd: the alert level the caller
+    read (account_alerts.get_manual_alert_usd); this module never opens a file, so None shows the $5.00 default."""
+    s = AA.manual_summary(acct, history)
+    level = AA.MANUAL_ALERT_USD if alert_usd is None else alert_usd
+    if not s:
+        return ""
+    cls = "neg" if s["net"] < -0.004 else ("pos" if s["net"] > 0.004 else "")
+    out = ['<p class="rv-b %s"><b>%s</b> <span class=note>settled markets only (open positions count once they settle): '
+           'Kalshi&#8217;s payout minus cost minus fees. The PC&#8217;s report raises a toast when the 7-day loss is more than '
+           '%s (manual_alert_usd in logs\\user_settings.json, 1 to 100, default $5.00). Nothing here blocks or places an order.</span></p>'
+           % (cls, e(AA.headline(s)), e("$%.2f" % level))]
+    x = s["since"]
+    if x:
+        out.append('<p class=note>Since the previous reading (%s): %s%s net (%d fill%s).</p>' % (
+            e(when(x["prev_ts"])), "approximately " if x["approx"] else "", e(AA.money(x["net"])), x["fills"], "" if x["fills"] == 1 else "s"))
+    else:
+        out.append('<p class=note>Since the previous reading: not shown (no earlier saved reading).</p>')
+    if s["approx"]:
+        out.append('<p class=note>Why &#8220;approximately&#8221;: %s.</p>' % e("; ".join(s["approx"])))
+    return "".join(out)
+
+
+def section(orders, events, paper, now, killed, stop_date, table, account=None, history=None, alert_usd=None):
     """The whole real-money panel. table(headers, rows, empty, num=...) is dashboard.table."""
     today = datetime.fromtimestamp(now, TZ).date()
     lab, cls, sent = state(events, killed, today, stop_date, orders, now)
@@ -666,7 +694,7 @@ def section(orders, events, paper, now, killed, stop_date, table, account=None, 
             '<p class=note>%s Orders come only from live.py, which copies the paper bot&#8217;s rain bets after each evening scan, '
             'within your limits. The headline and chart are Kalshi&#8217;s own figures when a real-exchange snapshot exists; the tiles '
             'count only the bot&#8217;s own bets (live.db). Kalshi&#8217;s figures are read every hour, after each scan and settle, and '
-            'every 2 minutes while <code>.\\run dashboard live</code> is open.</p>' % e(sent), account_block(account, now, table), calendar(orders, now),
+            'every 2 minutes while <code>.\\run dashboard live</code> is open.</p>' % e(sent), account_block(account, now, table, history, alert_usd), calendar(orders, now),
             '<h3>Real orders</h3>',
             table(["Market day", "City", "Bet", "Contracts", "Limit price", "Cost incl. fee", "Result", "P&amp;L"], rows,
                   "No real orders yet.", num=(3, 4, 5, 7)),

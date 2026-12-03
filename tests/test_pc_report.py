@@ -57,7 +57,7 @@ shadow: price history not available (HTTP 500); will retry at the next settle
 PAPER no KXRAIN-26NOV28-NYC x3 @0.12 fair=0.30
 52 markets in shadow log, 1 paper trades logged (rain only; temperature is logged, not traded)
 live (demo): no new paper rain trades to copy
-live (prod): cash $8.15, at risk $0.36 of $50.00
+live (prod): cash $8.15, at risk $0.36 of $10.00
 FRESHNESS: all current (12 checks)
 ----- evening step end (exit 0)
 ===== {b} evening done (exit 0)

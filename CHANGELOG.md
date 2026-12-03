@@ -2739,3 +2739,14 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   melted frozen precipitation (snow, sleet, hail); trace and missing values count as 0; the stated settlement source is
   The Weather Company (weather.com/kalshi), not the NWS climate report. The airport gauge matched Kalshi's result on
   2,915 of 2,933 markets in PLAN11, so the two almost always agree; to be noted in CLAUDE.md section 8.
+
+## 2026-12-02 (about 22:00 La Paz) - real-money cap $10; your own trades tracked
+- User: "lets fully implement all your recommendations". live.MAX_AT_RISK lowered from $50 to $10, a tightening; only
+  that line and its comments changed in live.py (locks, loss stops, order paths untouched); CLAUDE.md section 3a says $10.
+- account_alerts.py (new): the net of Kalshi trades the bot did not make (7 days, and since the last reading) from
+  logs/account.json; shown on the dashboard's real-money panel; ops/pc_report.py adds a MANUAL TRADES problem line and
+  the PC toast when the 7-day loss passes logs/user_settings.json "manual_alert_usd" (1-100, default $5). Never blocks or
+  places anything; the line is never sent to NVIDIA. tests/test_account_alerts.py.
+- Code review: no blocker; fixed: CLAUDE.md and this entry; docs; a "mixed" market whose bot buys are older than the
+  snapshot is now left out (it was counted as wholly yours), with a test; import order. Left: the toast shows only the
+  first problem line (the report lists all). All affected tests passed. Deploy to the PC after 1 AM.

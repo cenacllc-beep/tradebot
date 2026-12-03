@@ -1,6 +1,6 @@
 """Kalshi account connection and order placing (added 2026-10-14 at the user's request; see CLAUDE.md section 3a).
 The ONLY file in this project that can place an order. It copies the paper bot: after each scan it places the same
-rain trades on your Kalshi account, at the paper price or better, never more contracts, never more than $50 at risk (the cap; $25 until 2026-11-11).
+rain trades on your Kalshi account, at the paper price or better, never more contracts, never more than $10 at risk (the cap; $25 until 2026-11-11, $50 until 2026-12-02).
 
   .\\run live setup        connect an account (you type the key ID and the key file location; run it yourself)
   .\\run live test         signed read-only check: balance and open positions
@@ -21,7 +21,7 @@ yourself in a terminal (not a script); the unlock is recorded both in live.db an
 old live.db cannot undo a later `lock`. Limits on every order: rain markets only, version v3, the market's day has not
 begun, buy only, limit price no higher than the paper price (immediate-or-cancel, so nothing rests on the book), count
 no more than the paper count, one bot order per market (checked on Kalshi too, so a lost or restored live.db cannot
-cause a second order), at most $50 at risk across the whole account (Kalshi's own position figures; missing figures stop
+cause a second order), at most $10 at risk across the whole account (Kalshi's own position figures; missing figures stop
 the run), enough cash, a daily loss stop of $2.50, and a pause after a 25% drawdown from the bot's peak. Since
 2026-11-06 (your rule): no "no rain" copy when v3 itself says rain 50% or more (SKIP_NO_FROM; fails closed).
 Since 2026-11-07 (your rules): on real money the 25% drawdown ends the trial: real money locks again, and starting again
@@ -46,9 +46,10 @@ from strategy import STOP_DATE, started, close_time, payout, settled_pnl, STRATE
 
 BASES={"demo":"https://external-api.demo.kalshi.co/trade-api/v2",     # Kalshi demo exchange, fake money
        "prod":"https://api.elections.kalshi.com/trade-api/v2"}        # real exchange (the bot already reads prices here)
-MAX_AT_RISK=50.0          # dollars at risk across the account at once. $25 by the user's decision of 2026-10-14; raised to $50
+MAX_AT_RISK=10.0          # dollars at risk across the account at once. $25 by the user's decision of 2026-10-14; raised to $50
                           # on 2026-11-11 at his explicit instruction ("we need to use the $25 promotional credit given, so raise
-                          # it to $50 for placing orders"). Only this cap moved: the loss stops below stay on his own $25.
+                          # it to $50 for placing orders"); lowered to $10 on 2026-12-02 at his instruction ("lets fully
+                          # implement all your recommendations"), a tightening. The loss stops below stay on his own $25.
 STAKE=25.0                # the user's own money: the base of the daily loss stop, the bot's value and the doubling reminder
 DAILY_STOP=DAILY_LOSS_LIMIT*STAKE   # $2.50 of settled losses in 24 hours stops new orders (unchanged)
 DRAWDOWN_PAUSE=0.25       # pause after the bot's value falls 25% from its peak (CLAUDE.md 11a)

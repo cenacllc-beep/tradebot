@@ -315,7 +315,10 @@ def real_section(D,tr,now):
         acct=read_account()
         prod_snap=isinstance(acct,dict) and acct.get("env")=="prod" and acct.get("cash") is not None
         if not prod_snap and not any(o.get("env")=="prod" for o in orders) and not any(v.get("env")=="prod" and v.get("kind")!="setup" for v in events): return ""
-        return RV.section(orders,events,tr,now,killed(),STOP,table,acct,read_account_history())
+        try:
+            import account_alerts; lvl=account_alerts.get_manual_alert_usd()   # logs/user_settings.json, else $5.00
+        except Exception: lvl=None
+        return RV.section(orders,events,tr,now,killed(),STOP,table,acct,read_account_history(),lvl)
     except Exception as ex:
         print("real-money view failed:",ex)
         return '<section class=panel><h2>Real money on Kalshi</h2><p class=neg>The real-money ledger could not be read (%s). <code>.\\run live status</code> shows the account.</p></section>'%e(str(ex))
@@ -442,7 +445,7 @@ def live_tile():
     unl=ev is not None and ev[1]=="unlock" and date.today()>=STOP
     head=("%s <small>settled, %s</small>"%(plus(out[0][2]),"real money" if out[0][0]=="Real" else "demo, fake money")) if out else "Connected"
     detail=" ".join(x[1]+"." for x in out) or "No orders yet."
-    return '<div><dt>Kalshi account</dt><dd class="%s">%s</dd><p>%s %s At most $50 at risk at once.</p></div>'%(
+    return '<div><dt>Kalshi account</dt><dd class="%s">%s</dd><p>%s %s At most $10 at risk at once.</p></div>'%(
         "neg" if out and out[0][2]<-0.004 else ("pos" if out and out[0][2]>0.004 else ""),head,e(detail),
         ("Real money is unlocked, but the kill switch halts all orders." if killed() else
          "<b class=neg>Real money is unlocked.</b> Orders go out while the exchange is set to prod (<code>.\\run live status</code> shows it). Stop: <code>.\\run live lock</code>.") if unl else lock)

@@ -1,4 +1,4 @@
-"""live.py against a fake Kalshi exchange: signatures (Ed25519 and RSA-PSS), every lock, the at-risk cap ($50 since 2026-11-11), copying rules,
+"""live.py against a fake Kalshi exchange: signatures (Ed25519 and RSA-PSS), every lock, the at-risk cap ($10 since 2026-12-02; $50 from 2026-11-11), copying rules,
 no double orders (also after a lost ledger), unknown outcomes, partial fills, missing fields, settlement, loss stops,
 setup input checks; paper.db never changes. python test_live.py WORK OUT"""
 import os, sys, json, time, base64, hashlib, io, contextlib, uuid, math, subprocess, re
@@ -210,7 +210,7 @@ assert len(F.posts())==3, out
 print("skips ok")
 
 # 5. the cap uses Kalshi's own exposure (resting buys too); cash; missing fields and exchange errors stop everything
-assert live.MAX_AT_RISK==50.0 and live.STAKE==25.0 and abs(live.DAILY_STOP-2.5)<1e-9   # the cap is $50 since 2026-11-11 (user); the loss stops stay on his own $25
+assert live.MAX_AT_RISK==10.0 and live.STAKE==25.0 and abs(live.DAILY_STOP-2.5)<1e-9   # the cap is $10 since 2026-12-02 (user; $50 from 2026-11-11); the loss stops stay on his own $25
 F.set_total(live.MAX_AT_RISK-0.5); t="KXRAINDCA-26OCT15-T0"; new(t,n=5)
 out,_=run(live.mirror); assert row(t)[5]=="executed" and row(t)[3]==1, (out,row(t))
 F.set_total(live.MAX_AT_RISK-0.1); t="KXRAINATL-26OCT15-T0"; new(t)
@@ -234,6 +234,11 @@ out,_=run(live.mirror); assert row(t)[5]=="partial" and row(t)[6]==1 and row(t)[
 F.mode="badavg"; t="KXRAINMEM-26OCT15-T0"; new(t); out,_=run(live.mirror); F.mode=None   # an average price above the limit is not believed
 assert abs(row(t)[7]-1.26)<1e-9 and "did not fit the limit" in row(t)[13], row(t)
 print("cap ok")
+# Sections 6 to 12's demo orders test other rules and leave many test orders open on the fake account; with the real $10 cap they
+# would be skipped for "no room" before reaching the rule under test. They run under a larger TEST-ONLY cap (the old
+# $50), restored to live.py's own value in section 12, after its demo test orders (the cap itself is tested above
+# with the real value, and again in section 12).
+REAL_CAP=live.MAX_AT_RISK; live.MAX_AT_RISK=50.0
 
 # 6. rejected, unknown (answer lost after Kalshi placed it), unknown (never arrived), 5xx, incomplete answers, a crash mid-send
 F.mode="reject"; t="KXRAINSFO-26OCT15-T0"; new(t); out,_=run(live.mirror)
@@ -585,6 +590,10 @@ assert not code and F.posts()[-1][3]["side"]=="ask" and F.posts()[-1][3]["price"
 n0=len(F.posts())   # a named market the account already holds (or the bot copied) is refused: a NO test there would sell YES
 for args in (("no","KXRAINZZZ-26OCT15-T0"),("no","KXRAINLIT-26OCT15-T0")):
     out,code=run(live.demo_order,*args); assert code and "No order on" in str(code) and len(F.posts())==n0, (args,code)
+# the real $10 cap again from here on: with the earlier sections' test orders still open in live.db (over $10), a demo
+# test order is refused before anything is sent
+live.MAX_AT_RISK=REAL_CAP; assert live.MAX_AT_RISK==10.0
+out,code=run(live.demo_order); assert code and "more than $10 at risk" in str(code) and len(F.posts())==n0, (out,code)
 key_lines=ED_TEXT.strip().splitlines()
 # from PowerShell ISE on Windows (not a terminal), setup opens its own console window instead of failing
 opened=[]; real_popen=live.subprocess.Popen; live.subprocess.Popen=lambda args,**kw: opened.append((args,kw))
