@@ -16,7 +16,7 @@ ops/pc_key.py with Windows DPAPI (machine scope, so it works in signed-out sched
 %USERPROFILE%\\.tradebot\\nvidia.key, outside this folder, with file permissions for the current user only, so
 ops/pc_report.py can word the PC's own reports when Claude is unavailable. Unticked, nothing is kept on the PC. "Remove the key from this PC" deletes that file. The key is still never shown, logged or put in this folder.
 """
-import html, http.server, os, secrets, shutil, socket, subprocess, sys, threading, time, webbrowser
+import html, http.server, json, os, tempfile, secrets, shutil, socket, subprocess, sys, threading, time, webbrowser
 from urllib.parse import parse_qs
 try:
     from ops import pc_key as PCKEY   # DPAPI key file outside the folder (only when the box is ticked)
@@ -93,7 +93,20 @@ small{opacity:.8}</style></head><body><main><h1>Tradebot settings</h1><div class
 <form method=post action="/%(tok)s/remove"><input type=hidden name=remove value=1><p><small>%(pcstate)s</small></p>
 <button type=submit %(rdis)s>Remove the key from this PC</button></form>
 <p><small>This page works only on this PC and stops after a save or after 10 minutes. Close it with Ctrl+C in the window
-that opened it. To change the key later, run <code>.\\run settings</code> again.</small></p></div></main></body></html>"""
+that opened it. To change the key later, run <code>.\\run settings</code> again.</small></p></div>
+<div class=card style="margin-top:16px"><h2>Other switches</h2>%(msg2)s
+<p><b>Your own trades alert.</b> The PC's report warns you (and shows a Windows pop-up) when trades you placed yourself,
+not the bot, lost more than this many dollars in the last 7 days. Now: <b>$%(alert)s</b>.</p>
+<form method=post action="/%(tok)s/alert"><input name=alert type=number min=1 max=100 step=1 value="%(alert)s" style="width:8em">
+<button type=submit>Save alert level</button></form>
+<p style="margin-top:18px"><b>Kill switch.</b> %(killstate)s</p>
+<form method=post action="/%(tok)s/kill"><input type=hidden name=kill value=1>
+<button type=submit %(killdis)s style="background:var(--bad)">Stop all trading now</button></form>
+<p><small>Letting the bot trade again (turning the switch off) stays the typed command <code>.\\run unkill</code>, so no page or script can restart trading.</small></p>
+<p style="margin-top:18px"><b>9:25 PM evening report (Claude).</b> It is a Claude scheduled task, so this page cannot switch it:
+open Claude, go to your scheduled tasks and turn on "Tradebot evening report". The PC writes its own backup report either way.</p>
+<p><small>Not on this page on purpose: the real-money cap ($10) and the loss stops, so no click can loosen them.</small></p>
+</div></main></body></html>"""
 
 
 KEEP_LABEL = ("Also keep the key on this PC, encrypted, in a file only my Windows account can open (administrators on this PC "
@@ -102,7 +115,71 @@ KEEP_LABEL = ("Also keep the key on this PC, encrypted, in a file only my Window
               "It never sends money figures, Kalshi account lines, keys or e-mail addresses.")
 
 
-def page(tok, msg="", ok=None, status=None, keystore=None):
+HERE = os.path.dirname(os.path.abspath(__file__))
+USER_SETTINGS = os.path.join(HERE, "logs", "user_settings.json")
+
+
+def alert_level(path=None):
+    """The current own-trades alert level (account_alerts' reader: 1-100, else $5)."""
+    try:
+        import account_alerts
+        return account_alerts.get_manual_alert_usd(path or USER_SETTINGS)
+    except Exception:  # noqa: BLE001
+        return 5.0
+
+
+def set_alert_level(raw, path=None):
+    """Save a whole-dollar level from 1 to 100 into logs/user_settings.json, keeping its other keys. Returns (ok, msg)."""
+    t = str(raw if raw is not None else "").strip()
+    if not t or len(t) > 3 or any(c not in "0123456789" for c in t):
+        return False, "The alert level must be a whole number of dollars from 1 to 100."
+    v = int(t)
+    if not 1 <= v <= 100:
+        return False, "The alert level must be a whole number of dollars from 1 to 100."
+    p = path or USER_SETTINGS
+    data = {}
+    if os.path.exists(p):
+        try:
+            with open(p, encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:  # noqa: BLE001
+            data = None
+        if not isinstance(data, dict):   # damaged: refuse rather than drop its other keys
+            return False, "logs\\user_settings.json is damaged; fix or delete it, then save again."
+    data["manual_alert_usd"] = v
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(p), suffix=".tmp")   # unique per save (threaded server)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1)
+        os.replace(tmp, p)
+    except OSError as e:
+        return False, "Could not save the alert level: %s" % type(e).__name__
+    return True, "Saved: you are warned when your own trades lose more than $%d in 7 days." % v
+
+
+def kill_on():
+    """Is the kill switch on? Uses core.kill_file (any KILL file; an unreadable folder counts as on)."""
+    try:
+        import core
+        return bool(core.kill_file())
+    except Exception:  # noqa: BLE001  (fail closed: shown as on)
+        return True
+
+
+def turn_kill_on(run=subprocess.run):
+    """Turn the kill switch ON exactly as `.\\run kill` does (killswitch.py on). It can never turn it off."""
+    try:
+        r = run([sys.executable, os.path.join(HERE, "killswitch.py"), "on"], capture_output=True, text=True, timeout=30,
+                stdin=subprocess.DEVNULL)
+    except Exception as e:  # noqa: BLE001
+        return False, "Could not run the kill switch: %s" % type(e).__name__
+    if r.returncode == 0 and kill_on():
+        return True, "Kill switch ON. Nothing that trades will run until you type .\\run unkill in PowerShell."
+    return False, "The kill switch did not turn on; use .\\run kill in PowerShell."
+
+
+def page(tok, msg="", ok=None, status=None, keystore=None, msg2=""):
     gok, gtext = status or gh_status()
     ks = keystore if keystore is not None else PCKEY
     local = bool(ks is not None and ks.supported())
@@ -112,7 +189,15 @@ def page(tok, msg="", ok=None, status=None, keystore=None):
         m = '<p class="%s"><b>%s</b></p>' % ("ok" if ok else "bad", html.escape(msg))
     pcstate = ("A key is kept on this PC, encrypted for your Windows account only." if kept else
                "No key is kept on this PC." + ("" if local else " (Keeping one here needs Windows.)"))
+    m2 = ""
+    if msg2:
+        m2 = '<p class="%s"><b>%s</b></p>' % ("ok" if ok else "bad", html.escape(msg2))
+    killed = kill_on()
+    killstate = ("ON: no step that trades will run until you type .\\run unkill." if killed else
+                 "Off: the bot trades as usual.")
     return PAGE % dict(cls="ok" if gok else "bad", status=html.escape(gtext), msg=m, tok=tok,
+                       msg2=m2, alert=html.escape("%g" % alert_level()), killstate=html.escape(killstate),
+                       killdis="disabled" if killed else "",
                        dis="" if (gok or local) else "disabled", kdis="" if local else "disabled",
                        pcstate=html.escape(pcstate), rdis="" if kept else "disabled", keeplabel=html.escape(KEEP_LABEL))
 
@@ -133,8 +218,8 @@ def make_handler(tok, done, status=None, keystore=None):
     st = {"v": status}
     ks = keystore if keystore is not None else PCKEY
 
-    def pg(msg="", ok=None):
-        return page(tok, msg, ok, gh_state(), ks)
+    def pg(msg="", ok=None, msg2=""):
+        return page(tok, msg, ok, gh_state(), ks, msg2)
 
     def gh_state():
         if st["v"] is None:
@@ -173,9 +258,32 @@ def make_handler(tok, done, status=None, keystore=None):
             origin = self.headers.get("Origin")
             is_key = secrets.compare_digest(self.path, "/%s/key" % tok)
             is_rm = secrets.compare_digest(self.path, "/%s/remove" % tok)
-            if (not (is_key or is_rm) or not self._host_ok()
+            is_alert = secrets.compare_digest(self.path, "/%s/alert" % tok)
+            is_kill = secrets.compare_digest(self.path, "/%s/kill" % tok)
+            if (not (is_key or is_rm or is_alert or is_kill) or not self._host_ok()
                     or (origin is not None and origin != "http://" + here)):   # "null" and other sites refused
                 return self._send(403, "Refused")
+            if is_kill:
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    n = 0
+                if n > 256:
+                    return self._send(400, pg(ok=False, msg2="Nothing usable was sent."))
+                if n > 0:
+                    self.rfile.read(n)
+                ok, msg = turn_kill_on()
+                return self._send(200 if ok else 500, pg(ok=ok, msg2=msg))
+            if is_alert:
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    n = 0
+                if n <= 0 or n > 256:
+                    return self._send(400, pg(ok=False, msg2="Nothing usable was sent."))
+                form = parse_qs(self.rfile.read(n).decode("utf-8", "replace"))
+                ok, msg = set_alert_level((form.get("alert") or [""])[0])
+                return self._send(200 if ok else 400, pg(ok=ok, msg2=msg))
             if is_rm:
                 if ks is None:
                     return self._send(400, pg("Keeping a key on this PC is not available here.", False))

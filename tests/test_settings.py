@@ -109,9 +109,48 @@ code, body = req("/%s/remove" % tok, b"remove=1", origin=base)
 assert code == 200 and "Removed the key from this PC" in body and not os.path.exists(KP) and "No key is kept on this PC." in body
 srv.shutdown()
 
+# other switches (2026-12-02): the own-trades alert level and the kill switch (on only); no real files touched
+S.USER_SETTINGS = os.path.join(OUT, "user_settings.json")
+assert S.alert_level() == 5.0
+for bad in ("0", "101", "abc", "", "5.5"):
+    assert S.set_alert_level(bad)[0] is False and not os.path.exists(S.USER_SETTINGS), bad
+open(S.USER_SETTINGS, "w").write("{damaged")
+assert S.set_alert_level("12")[0] is False and open(S.USER_SETTINGS).read() == "{damaged"   # never drops a damaged file
+assert S.set_alert_level("1_0")[0] is False and S.set_alert_level("１０")[0] is False   # strict ASCII digits
+open(S.USER_SETTINGS, "w").write('{"other": 1}')
+ok, msg = S.set_alert_level("12")
+assert ok and S.alert_level() == 12.0 and __import__("json").load(open(S.USER_SETTINGS)) == {"other": 1, "manual_alert_usd": 12}
+calls = []
+class RK: returncode = 0
+S.kill_on = lambda: bool(calls)
+S.turn_kill_on.__defaults__ = (lambda argv, **k: (calls.append(argv), RK())[1],)
+tok3 = "Tok3"; done3 = threading.Event()
+srv = S.Server(("127.0.0.1", 0), S.make_handler(tok3, done3, status=(True, "ok"), keystore=None))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+base = "http://127.0.0.1:%d" % srv.server_address[1]
+code, body = req("/%s/" % tok3)
+assert code == 200 and "Other switches" in body and "$12" in body and "Off: the bot trades as usual." in body
+assert "Stop all trading now" in body and "unkill" in body and "cap ($10)" in body
+code, body = req("/%s/alert" % tok3, b"alert=7", origin="http://evil.example")
+assert code == 403 and S.alert_level() == 12.0
+code, body = req("/%s/alert" % tok3, b"alert=500", origin=base)
+assert code == 400 and S.alert_level() == 12.0 and "1 to 100" in body
+code, body = req("/%s/alert" % tok3, b"alert=7", origin=base)
+assert code == 200 and S.alert_level() == 7.0 and "$7" in body and not done3.is_set()
+code, body = req("/%s/kill" % tok3, b"kill=1", origin="null")
+assert code == 403 and calls == []
+code, body = req("/%s/kill" % tok3, b"kill=1", origin=base)
+assert code == 200 and len(calls) == 1 and calls[0][-1] == "on" and calls[0][-2].endswith("killswitch.py"), calls
+assert "Kill switch ON" in body and "ON: no step that trades" in body and "disabled style" in body
+assert "/off" not in body and "unkill" in body   # the page can never turn trading back on
+srv.shutdown()
+
 # no key file anywhere in the work tree, and the module never touches the trading files
 src = open(os.path.join(WORK, "settings.py")).read()
 for bad in ("live.py", "paper.db", "live.db", "/portfolio", "import live", ".kalshi"):
     assert bad not in src.replace("It never touches live.py, paper.db, live.db or the Kalshi key", ""), bad
-assert "log_message" in src and "127.0.0.1" in src and " open(" not in src.replace("webbrowser.open(", "") and "write(" not in src.replace("self.wfile.write(", "")
+alert_src = src[src.index("def set_alert_level"):src.index("def kill_on")]   # the one place that writes a file: the alert level
+rest = src.replace(alert_src, "")
+assert "log_message" in src and "127.0.0.1" in src and " open(" not in rest.replace("webbrowser.open(", "") and "write(" not in rest.replace("self.wfile.write(", "")
+assert "user_settings.json" in src and "key" not in alert_src.lower().replace("keeping its other keys", "").replace("drop its other keys", "")   # the key never goes there
 print("settings tests passed")

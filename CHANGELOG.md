@@ -2750,3 +2750,13 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - Code review: no blocker; fixed: CLAUDE.md and this entry; docs; a "mixed" market whose bot buys are older than the
   snapshot is now left out (it was counted as wholly yours), with a test; import order. Left: the toast shows only the
   first problem line (the report lists all). All affected tests passed. Deploy to the PC after 1 AM.
+
+## 2026-12-02 (about 22:40 La Paz) - settings page: other switches
+- User: "add those nvidia/ other switches in the dashboard settings". `.\run settings` (127.0.0.1-only) gains "Other
+  switches": the alert level for trades you place yourself (logs/user_settings.json "manual_alert_usd", whole dollars
+  1-100, default $5) and a "Stop all trading now" button (runs killswitch.py on, exactly as `.\run kill`; there is no way
+  to turn it off from any page: that stays the typed `.\run unkill`). A note says where the 9:25 PM Claude report is
+  switched. The cap and loss stops are deliberately not on any page. The dashboard's settings note explains it.
+- Code review: no blocker; fixed: a unique temp file per save (threaded server), a damaged settings file is refused
+  rather than overwritten, the kill runner gets no console input and the route reads at most 256 bytes, clearer wording,
+  strict ASCII digits. Left: "$10" typed in the page text (matches live.MAX_AT_RISK today). Tests passed (settings, ui).
