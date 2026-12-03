@@ -2780,3 +2780,14 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   LastModified delay median 103 s, 90th percentile 177 s, under the 8-minute stop; no station without coverage;
   every Nov 11+ day listed with about 720 files per product; the candle probe found no quote-only candles, so the price
   fallback is the candle ending at t only). The daily download started; it also runs every day at 09:17 UTC.
+
+## 2026-12-03 (about 11:40 La Paz) - research/plan23.py built to the frozen PLAN23; switched on
+- research/plan23.py, tests/test_plan23.py, cloud/workflows/plan23.yml (+ .github copy). PLAN23.md unchanged (SHA-256
+  9df9957f...e58). Public Kalshi GETs only; never an order endpoint, never live.py, trial/paper.db read-only.
+- Code review: no blockers; fixed: its own HTTP wrapper (ticker check, redirects refused, a non-JSON answer becomes a
+  retryable error), more pinned code (tbcommon/parse.py helpers, core.kill_file), a failed t0 read retried until the
+  30-minute late mark, the cancel-time sample taken in [cancel - 5 min, cancel], adverse selection limited to placed
+  maker orders, no "passes" in the live-matched subgroup, the loop never stops with a read due within 10 minutes, tests
+  that force each verdict. Noted, not changed (pinned): core.fee's float ceiling overcharges 1c in a few cases, which
+  slightly favours the maker side; the exploratory "later price move" mid has no age limit. Full suite: all tests passed.
+- The identity record is stored next, before the first sample (market day Dec 8, scan about Dec 8 00:50 UTC).

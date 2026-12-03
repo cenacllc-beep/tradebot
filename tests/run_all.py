@@ -51,6 +51,7 @@ TESTS=[("test_fix.py",[],"daily loss stop, migration, clear margin, single-look 
        ("test_plan21.py",[],"PLAN21: walk-forward engine, monthly fit and freeze, screen, e-process, registry, waits, scored once"),
        ("test_probe22.py",[],"PROBE22: Deribit DVOL history, counts and hashes only, never a value, nothing from Nov-Dec 2026"),
        ("test_plan22.py",[],"PLAN22: DVOL model, no look-ahead, Nov-Dec and pre-2027 guards, fit bounds, Holm, placebos, scored once"),
+       ("test_plan23.py",[],"PLAN23: maker vs taker copies of the paper rain bets, queue fills, fee per level, mids, D, scored once"),
        ("test_manifest.py",[],"code manifest: the same code on the PC, in the repository and in the working copy"),
        ("test_plan4launch.py",[],"PLAN4 chains started from a flag by the hourly job: once, detached, never while running"),
        ("test_moves.py",[],"renamed temperature series; PLAN5 L sampled on GitHub and the PC, merged once before the score"),
