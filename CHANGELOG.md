@@ -2776,3 +2776,7 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   rule-firing reading (a rule keeps checking later times when there is no price or the ask is over its cap) matches
   PLAN11's code. All PLAN24 tests passed. METAR comes through IEM (approved for research, section 7).
 - PLAN24 freeze commit time: 2026-12-02T21:16:20Z
+- PLAN24 on GitHub (2026-12-03): identity stored; probe passed (grid 7000 x 3500 at 0.01 degrees as expected;
+  LastModified delay median 103 s, 90th percentile 177 s, under the 8-minute stop; no station without coverage;
+  every Nov 11+ day listed with about 720 files per product; the candle probe found no quote-only candles, so the price
+  fallback is the candle ending at t only). The daily download started; it also runs every day at 09:17 UTC.
