@@ -2791,3 +2791,5 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   that force each verdict. Noted, not changed (pinned): core.fee's float ceiling overcharges 1c in a few cases, which
   slightly favours the maker side; the exploratory "later price move" mid has no age limit. Full suite: all tests passed.
 - The identity record is stored next, before the first sample (market day Dec 8, scan about Dec 8 00:50 UTC).
+- PLAN23 identity stored 2026-12-03 (before the first sample): ca2193b3ad392c3b03df0c652c285034884ad9509dc261428071ab295de193d5 (plan23_identity.json);
+  research/plan23.py SHA-256 31f41c252406db7bec2586ce0fa6426519f70f532e85e86f8c2d76e26e9d2b7b. The workflow samples from Dec 8 00:00 UTC.
