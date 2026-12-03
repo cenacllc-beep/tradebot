@@ -2793,3 +2793,19 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - The identity record is stored next, before the first sample (market day Dec 8, scan about Dec 8 00:50 UTC).
 - PLAN23 identity stored 2026-12-03 (before the first sample): ca2193b3ad392c3b03df0c652c285034884ad9509dc261428071ab295de193d5 (plan23_identity.json);
   research/plan23.py SHA-256 31f41c252406db7bec2586ce0fa6426519f70f532e85e86f8c2d76e26e9d2b7b. The workflow samples from Dec 8 00:00 UTC.
+
+## 2026-12-03 (afternoon La Paz) - watchdog for GitHub's skipped schedules (ops/nudge.py)
+- Why: GitHub started the backup AI (cron every 3 hours) about once a day from Nov 30 to Dec 3, and PLAN23's hourly
+  sampler had not started once. ops/nudge.py starts backup-ai.yml (mode all) or plan23.yml on main through GitHub's own
+  workflow_dispatch when no run is queued or running and the newest run is older than 200 / 75 minutes. PLAN23 is left
+  alone before 2026-12-08 00:00 UTC and once plan23_result.json exists. It only starts runs: never cancels, approves,
+  merges or reads secrets. Standard library only.
+- Hosted in live20.yml (always running) as its own "watchdog" job: actions: write + contents: read, checkout without
+  stored git credentials, no packages, nudge.py every 30 minutes. The research job's token stays contents: write only.
+  tests/test_nudge.py (in run_all) checks this, the skips, API and HTTP errors, and that the copies match.
+- Code review (agents/code-reviewer.md): blocker fixed (the first draft ran nudge inside the research job, where
+  checkout's stored token would have given research code actions: write); fixed: no empty PLAN23 runs before its start
+  or after its score, tests for 422 and the workflow layout. Unchanged by design: PLAN23's own concurrency and start
+  guard. Live20's sampling, settle, paper and save steps are unchanged.
+- Re-review: CONFIRMED. Left as is: the stop file is read from the run's own checkout, so on PLAN23's score day a
+  running watchdog may start up to about four empty PLAN23 runs before the next live20 run sees the result.

@@ -18,7 +18,7 @@ concurrency:
   group: tradebot-live20   # its own group: never cancels or queues behind a scan, settle or another plan
   cancel-in-progress: false
 permissions:
-  contents: write
+  contents: write   # the research job; the watchdog job below sets its own narrower token
 jobs:
   log:
     runs-on: ubuntu-latest
@@ -93,3 +93,30 @@ jobs:
             git pull --rebase origin main || { git rebase --abort 2>/dev/null || true; }
           done
           exit 1
+  # Watchdog (2026-12-03): GitHub's scheduler skips runs (the backup AI ran about once a day, PLAN23 not at all), so
+  # while this logger runs, ops/nudge.py starts those two workflows when none is queued or running and the last run is
+  # overdue. Its own job so the actions: write token never reaches research code: no stored git credentials, no
+  # packages, only nudge.py (standard library). It starts runs only; it never cancels, approves or merges.
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 335
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        timeout-minutes: 3
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Start skipped scheduled workflows, about every 30 minutes
+        timeout-minutes: 330
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          end=$(( $(date +%s) + 325 * 60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            timeout 60 python3 ops/nudge.py || echo "nudge failed; next time"
+            [ $(( end - $(date +%s) )) -gt 1800 ] || break
+            sleep 1800
+          done
