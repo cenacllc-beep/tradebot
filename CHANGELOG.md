@@ -2815,3 +2815,8 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   330 minutes, even when the log job fails. This gives live20's intended near-continuous logging (its hourly cron was
   always meant to keep one run waiting). To stop it: disable live20.yml in GitHub, then cancel any waiting run.
   Re-review: CONFIRMED.
+
+## 2026-12-03 (about 14:40 La Paz) - registry: PLAN20 and PLAN22 FAILED; PLAN21, PLAN23, PLAN24 listed (r103)
+- registry.py only, descriptive: PLAN20 FAILED (scored 2026-12-02, no edge shown), PLAN22 FAILED (stage 1 not
+  testable), PLAN21 IDEA (engine, first freeze 2027-01-01), PLAN23 and PLAN24 FORWARD_TEST (research). No mode is
+  paper or live for any of them; may_trade_live() still says no to every strategy. test_audit (registry checks) passes.

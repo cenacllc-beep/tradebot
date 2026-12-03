@@ -85,9 +85,19 @@ REGISTRY=[
    "Five-exchange composite, GARCH(1,1) and PELT shift detector on 15-minute BTC/ETH","2026-11-20",why="NO EDGE SHOWN for G (about -1.5c and -2.0c a contract over ~10,000 bets); M and R not testable."),
  S("maker_incentive.all.plan19","plan19","maker_spread","FORWARD_TEST","research","research/PLAN19.md","2026-11-28",
    "Resting bids at the reference price on every rewarded market: spread-alone and with-rewards verdicts","samples 2026-11-28..2026-12-27, scored once from 2026-12-29"),
- S("crypto15.longshot_all.plan20","plan20","forecast_alpha","BACKTEST","research","research/PLAN20.md","2026-11-26",
-   "Cheap (1-10c) sides on every 15-minute series: map (Jun-Jul), frozen ridge model scored once on Aug-Oct, then a 42-day paper test for a passing group","score once after the Aug-Oct download",
-   notes="Model frozen 2026-11-26 (SHA-256 8e351ab1...). The map: cheap sides won 3.3% where their asks averaged 4.7%. research/live20.py logs every 15-minute market and writes descriptive paper bets with the frozen model."),
+ S("crypto15.longshot_all.plan20","plan20","forecast_alpha","FAILED","research","research/PLAN20.md","2026-11-26",
+   "Cheap (1-10c) sides on every 15-minute series: map (Jun-Jul), frozen ridge model scored once on Aug-Oct, then a 42-day paper test for a passing group","2026-12-02",
+   why="Scored once 2026-12-02: NO EDGE SHOWN (crypto 1,162 bets -0.7c a contract, metals 395 bets -1.9c; energy and fx under the floor). Stage C does not start; not re-run.",
+   notes="Model frozen 2026-11-26 (SHA-256 8e351ab1...). research/live20.py keeps logging every 15-minute market, descriptive only."),
+ S("engine.walk_forward.plan21","plan21","learning_engine","IDEA","research","research/PLAN21.md","2026-11-26",
+   "Walk-forward engine: monthly refit, freeze, screen, then confirm on new markets before any paper test; append-only candidate registry (research/plan21_candidates.json)","first freeze 2027-01-01"),
+ S("crypto15.dvol.plan22","plan22","external_leadlag","FAILED","research","research/PLAN22.md","2026-11-26",
+   "Deribit implied volatility (DVOL) for the 15-minute BTC/ETH markets","2026-12-02",
+   why="Stage 1 scored once 2026-12-02: NOT TESTABLE (DVOL covered 95.0% / 95.3% of fit windows, under the plan's 97% line); stage 2 does not run."),
+ S("rain.maker_copy.plan23","plan23","maker_spread","FORWARD_TEST","research","research/PLAN23.md","2026-12-08",
+   "Limit-order (maker) copies of the v3 rain paper bets vs paying the ask: order books, trades and fills sampled forward","samples from 2026-12-08, scored once from 2027-02-12"),
+ S("rain.mrms_radar.plan24","plan24","external_leadlag","FORWARD_TEST","research","research/PLAN24.md","2026-12-03",
+   "Quality-controlled NOAA MRMS radar against Kalshi's intraday rain price; daily read-only downloads","scored once from 2027-03-08"),
 ]
 BY_ID={s["id"]:s for s in REGISTRY}
 def get(sid): return BY_ID.get(sid)
