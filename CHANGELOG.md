@@ -2820,3 +2820,10 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - registry.py only, descriptive: PLAN20 FAILED (scored 2026-12-02, no edge shown), PLAN22 FAILED (stage 1 not
   testable), PLAN21 IDEA (engine, first freeze 2027-01-01), PLAN23 and PLAN24 FORWARD_TEST (research). No mode is
   paper or live for any of them; may_trade_live() still says no to every strategy. test_audit (registry checks) passes.
+
+## 2026-12-04 (about 01:30 La Paz) - open items closed; watchdog seen working
+- Kalshi's portfolio_value excludes cash: verified on the real account (cash $7.24, portfolio_value $2.45, 3 open
+  positions; Kalshi's docs only say "portfolio value"). real_view.py's total (cash + portfolio_value) is right; no code change.
+- CLAUDE.md section 8: that fact and the KXRAIN settlement terms (The Weather Company; melted snow counts) recorded.
+- Watchdog: backup AI ran 23:37Z, 03:07Z (started by it) and 04:45Z (schedule); live20 chained at 04:37Z. PLAN23 left
+  alone until Dec 8 as designed. The evening report scheduled task is enabled and ran last night.
