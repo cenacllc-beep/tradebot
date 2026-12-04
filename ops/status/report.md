@@ -1,7 +1,9 @@
-**plan24.yml – failed**
+**plan23.yml (stale — no run for 4.6 h, schedule expects ≤3 h)**  
+Likely cause: the scheduled trigger didn’t fire (cron syntax error, workflow disabled, or GitHub’s scheduler was delayed).  
+Next step: open the workflow file, verify the `on.schedule.cron` expression is correct and the workflow is enabled; then check the “Actions” tab for any queued runs or scheduler notices.
 
-**Likely cause**  
-The `actions/upload-artifact` step uses a path containing `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`). GitHub Actions rejects patterns with relative `..` pathing, so the upload step errors out and fails the job. The subsequent git commit/push step still runs and succeeds, but the workflow is marked failed because of the upload error.
+**plan24.yml (failed — artifact upload error)**  
+Likely cause: the `upload-artifact` step uses a path containing `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`), which GitHub Actions rejects.  
+Next step: edit the workflow YAML so the `path:` value points to a directory inside the workspace (e.g., `plan24_store` or `${{ github.workspace }}/plan24_store`) instead of traversing upward with `..`.
 
-**Suggested next step**  
-The fix requires changing the `path:` value in the workflow file (e.g., to an absolute path or a workspace-relative path without `..`). Since workflow files are frozen per your rules, I cannot propose that edit. A maintainer will need to update `plan24.yml` to use a valid artifact path.
+*Note: I cannot see your local PC; if the schedule relies on a self-hosted runner that’s offline, that would also explain the stale run.*
