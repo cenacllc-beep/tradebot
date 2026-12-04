@@ -2827,3 +2827,10 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - CLAUDE.md section 8: that fact and the KXRAIN settlement terms (The Weather Company; melted snow counts) recorded.
 - Watchdog: backup AI ran 23:37Z, 03:07Z (started by it) and 04:45Z (schedule); live20 chained at 04:37Z. PLAN23 left
   alone until Dec 8 as designed. The evening report scheduled task is enabled and ran last night.
+
+## 2026-12-04 (about 11:05 La Paz) - user's answers on the win-rate recommendations; no code change
+- Asked in so many words. 6-hour filter (live.AGREE_6H): "Keep it off" (unchanged, False). Date-based real-money pause:
+  "Keep current stops only" ($10 cap, $2.50 daily stop, 25% drawdown ends the trial; nothing added).
+- Already in place, nothing duplicated: limit-order test PLAN23 (samples from Dec 8, scored once from 2027-02-12);
+  radar test PLAN24 (scored once from 2027-03-08); trades outside the bot alerted on the dashboard (account_alerts.py).
+  No threshold, size or edge was loosened.
