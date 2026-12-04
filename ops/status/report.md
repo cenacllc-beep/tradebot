@@ -1,11 +1,25 @@
-**Status Report**
+**Status Report — GitHub Actions**
 
-**plan23.yml (stale — no run for 6.3 h, schedule expects ≤3 h)**  
-Likely cause: the scheduled trigger didn’t fire (cron mis‑configured, workflow disabled, or runner queue backed up).  
-Next step: check the workflow file’s `on.schedule` cron expression and verify the workflow is enabled in the Actions tab; if both look correct, manually trigger a run to confirm the runner picks it up.
+---
 
-**plan24.yml (failed — artifact upload error)**  
-Likely cause: the `actions/upload-artifact` step uses a path containing `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`), which GitHub Actions now rejects. The data download and git commit/push succeeded, but the job fails because the artifact step errors out.  
-Next step: edit the workflow to reference the store directory with an absolute path or a path relative to the workspace root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` without `..` traversal), then re‑run.
+### 1. `plan23.yml` — stale (no run for 6.5 h, schedule expects ≤3 h)
+**Likely cause**  
+The scheduled trigger didn’t fire. Common reasons: cron syntax error, workflow disabled in the UI, or GitHub’s scheduler delayed/skipped the run. If this workflow uses a self-hosted runner on your PC, the machine may have been offline.
 
-*Note: I cannot see your local PC; if the plan23 schedule relies on a self‑hosted runner that’s offline, that would also explain the stall.*
+**Next step**  
+Open the workflow file and verify the `on.schedule.cron` expression. In the Actions tab, check that the workflow isn’t disabled. If it runs on a self-hosted runner, confirm the runner process is active on your PC.
+
+---
+
+### 2. `plan24.yml` — failed (latest run)
+**Likely cause**  
+The `actions/upload-artifact` step received an invalid path:  
+`/home/runner/work/tradebot/tradebot/../plan24_store`  
+GitHub Actions rejects paths containing `..`. The upload step fails, which marks the job failed even though the later git commit/push succeeds.
+
+**Next step**  
+Edit the workflow (or the composite action it calls) so the `path` input for `actions/upload-artifact` uses an absolute path or a path relative to the workspace root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` resolved to an absolute path). Do not use `..` in the pattern.
+
+---
+
+**Note** — I cannot see your local machine. If `plan23.yml` relies on a self-hosted runner running on your PC, the staleness may be because that machine was off or the runner service stopped.
