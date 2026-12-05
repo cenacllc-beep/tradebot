@@ -1,11 +1,16 @@
-**GitHub Actions Status Report**
+**Status report – plan24.yml (failed)**  
 
-**plan23.yml — stale (no run for 4.8 h, schedule expects 3 h)**  
-*Likely cause:* The scheduled trigger (cron) didn’t fire — possibly a syntax error in the cron expression, the workflow file was disabled, or GitHub’s scheduler was delayed.  
-*Next step:* Open the workflow file, verify the `on.schedule.cron` line is correct and the workflow is enabled; then check the “Actions” tab for any queued runs or service incidents.
+**Problem**  
+The `actions/upload-artifact` step fails with:  
+`Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.`
 
-**plan24.yml — failed (artifact upload error)**  
-*Likely cause:* The `upload-artifact` step uses a path containing `../plan24_store`, which points outside the runner’s workspace. GitHub Actions forbids `..` in artifact paths.  
-*Next step:* Edit the workflow so the artifact path stays inside the workspace (e.g., `plan24_store` or `${{ github.workspace }}/plan24_store`) and re-run.
+**Likely cause**  
+The workflow sets `PLAN24_STORE` to a path that contains `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`). The upload-artifact action rejects any pattern using `..` or `.`.
 
-*Note:* I cannot see your local PC; if either workflow depends on local files or secrets, you’ll need to verify those separately.
+**Suggested next step**  
+Change the store path to an absolute path without `..` (e.g., `/home/runner/work/plan24_store` or a subdirectory of `${{ github.workspace }}`). Update the `PLAN24_STORE` env var in the workflow file accordingly.
+
+---
+
+**Note**  
+The git push rejection (`fetch first`) is handled by the script’s rebase-and-retry logic and succeeds afterward; it is not the cause of the workflow failure. No other jobs or data feeds are affected.
