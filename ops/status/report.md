@@ -2,25 +2,36 @@
 
 ---
 
-### 1. `plan21.yml` — stale (no run for 44.9 h, schedule allows 30 h)
-**Likely cause:** The scheduled trigger didn’t fire. Common reasons: GitHub’s scheduler can drift, the workflow file may have a syntax error in the `on.schedule` cron, or the workflow was disabled/renamed.  
-**Next step:** Open the workflow file and verify the `on.schedule` cron expression is valid and the workflow is enabled. Then manually trigger a run (Actions → plan21 → Run workflow) to confirm it executes.
+### 1. `plan21.yml` — **stale** (no run for 47.5 h, schedule allows 30 h)
+
+**Likely cause**  
+The scheduled trigger (likely a `cron` entry) either isn’t firing or the workflow file has a syntax/permission issue that prevents it from being queued. Since it’s been >47 h since the last run, the schedule is effectively broken.
+
+**Suggested next step**  
+Open the workflow file (`.github/workflows/plan21.yml`) and verify:
+- The `on.schedule.cron` expression is valid and matches the intended 30 h window.
+- The workflow isn’t gated by a `if:` condition that evaluates false.
+- The repository’s Actions permissions allow scheduled runs (Settings → Actions → General → “Allow GitHub Actions to create and approve pull requests” etc.).
+- Manually trigger a run via the Actions UI to confirm the workflow itself executes.
 
 ---
 
-### 2. `plan23.yml` — stale (no run for 3.9 h, schedule allows 3 h)
-**Likely cause:** Same class of issue as plan21 — scheduler drift, cron syntax, or workflow disabled. The shorter interval makes drift more noticeable.  
-**Next step:** Check the cron expression in `plan23.yml` and ensure the workflow is enabled. Manually trigger a run to verify it works.
+### 2. `plan24.yml` — **failed** (latest run error)
+
+**Likely cause**  
+Two errors appear in the log, but the **artifact upload failure** is the blocker:
+
+```
+##[error]Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.
+```
+
+The `actions/upload-artifact` step uses a path containing `..`, which GitHub Actions rejects. The subsequent git push initially failed due to a race condition (“fetch first”), but the retry logic handled it and the push succeeded on the second attempt.
+
+**Suggested next step**  
+Fix the artifact path in the workflow:
+- Change `path: /home/runner/work/tradebot/tradebot/../plan24_store` to an absolute path inside the workspace, e.g. `path: ${{ github.workspace }}/../plan24_store` **or** move/copy the store into `$GITHUB_WORKSPACE/plan24_store` before the upload step.
+- Re-run the workflow (or wait for the next schedule) to confirm the upload succeeds.
 
 ---
 
-### 3. `plan24.yml` — failed (latest run)
-**Likely cause:** Two errors in the log:
-1. **Artifact upload failed:** `Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.` — the `path` input for `actions/upload-artifact` uses `..`, which GitHub Actions rejects.
-2. **Git push initially rejected** (remote had new commits), but the rebase+retry succeeded (`826173c..0c028b5  HEAD -> main`). The job still failed because the upload-artifact step errored.
-
-**Next step:** In `plan24.yml`, change the `path` for `actions/upload-artifact` to an absolute path without `..` (e.g., `${{ github.workspace }}/../plan24_store` won’t work; use a path inside the workspace or set `working-directory` so the relative path resolves cleanly). Re-run the workflow after the fix.
-
----
-
-**Note:** I cannot see your local PC. If the stale workflows are also triggered by a local script or machine that’s offline, that would also explain the gaps.
+**Note** — I cannot see your local PC; if the schedule for `plan21.yml` depends on a local runner or a machine that was offline, that would also explain the stall. Check the runner status in Settings → Actions → Runners.
