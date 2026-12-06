@@ -1,29 +1,24 @@
-**Status Report — GitHub Actions**
+**GitHub Actions Status Report — 2026-12-06**
+
+### plan24.yml — **Failed**
+**Likely cause:** The `actions/upload-artifact` step uses a path containing `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`), which GitHub Actions now rejects (“Relative pathing '.' and '..' is not allowed”). The job downloads data and commits successfully, but the artifact upload fails, causing the run to be marked failed.
+
+**Next step:** Edit the workflow to use an absolute path or a path relative to the repository root (e.g., `${{ github.workspace }}/../plan24_store` or move the store inside the repo) for the `path:` input of `actions/upload-artifact`.
 
 ---
 
-### 1. `plan21.yml` — **stale** (no run for 65.2 h, schedule allows 30 h)
+### plan21.yml — **Stale (68.7 h since last run, schedule allows 30 h)**
+**Likely cause:** The scheduled trigger did not fire. Common reasons: GitHub Actions scheduler backlog, workflow file syntax error, or the workflow was disabled/renamed.
 
-**Likely cause**  
-The scheduled trigger (cron) either didn’t fire or the workflow was disabled/paused. Since the schedule permits a run every 30 h, a 65 h gap means at least two expected runs were missed.
-
-**Suggested next step**  
-Check the workflow’s “Runs” tab on GitHub: verify the cron expression is correct, the workflow file hasn’t been renamed/moved, and the repository’s Actions permissions allow scheduled runs. If everything looks correct, manually trigger a run (Run workflow → “Run workflow”) to unblock the schedule.
+**Next step:** Open the workflow file (`.github/workflows/plan21.yml`) and verify the `on.schedule` cron expression is valid and the workflow is not disabled. Then manually trigger a run (Actions → plan21 → “Run workflow”) to confirm it executes.
 
 ---
 
-### 2. `plan24.yml` — **failed** (latest run error)
+### plan23.yml — **Stale (4.5 h since last run, schedule allows 3 h)**
+**Likely cause:** Same class of issue as plan21 — scheduled trigger missed its window.
 
-**Likely cause**  
-Two issues in the same run:
-1. **Artifact upload failed** — `actions/upload-artifact` rejected the path `/home/runner/work/tradebot/tradebot/../plan24_store` because `..` is not allowed.
-2. **Data fetch incomplete** — The download step logged `market_days: 88` still to fetch and “failed this run (tried again later)”.
-
-The git push initially failed (rejected non-fast-forward) but succeeded after rebase; the job still failed because the artifact step errored out.
-
-**Suggested next step**  
-Fix the artifact path in the workflow: use an absolute path or a path relative to the workspace root (e.g., `${{ github.workspace }}/../plan24_store` → `${{ runner.temp }}/plan24_store` or copy the store into the workspace before upload). After that, re-run the workflow; the data-fetch retry logic should pick up the remaining 88 market days on the next execution.
+**Next step:** Same as plan21: check the cron schedule in `.github/workflows/plan23.yml`, ensure the workflow is enabled, and manually trigger a test run.
 
 ---
 
-**Note** — I cannot see your local PC. If the cron for `plan21.yml` relies on a local trigger (e.g., a self-hosted runner that was offline), the stale state may originate there.
+**Note:** I cannot see your local machine; if the workflows depend on local secrets, self-hosted runners, or files only present on your PC, those would need local verification.
