@@ -1,20 +1,28 @@
-**GitHub Actions Status Report — 2026-12-06**
-
-### 1. plan21.yml — stale (no run for 51.3 h, schedule allows 30 h)
-**Likely cause:** The scheduled trigger didn’t fire (cron mis‑configured, workflow disabled, or runner queue starvation).  
-**Next step:** Open the workflow file and verify the `on.schedule` cron expression; then manually trigger a run from the Actions UI to confirm it executes.
-
-### 2. plan23.yml — stale (no run for 4.3 h, schedule allows 3 h)
-**Likely cause:** Same class of issue as plan21 — schedule not firing or runner not picking it up.  
-**Next step:** Check the cron schedule in `plan23.yml` and run it manually once to verify.
-
-### 3. plan24.yml — failed (run 47551081509)
-**Likely cause:** Two sequential errors in the log:
-1. **Artifact upload failed** — `actions/upload-artifact` rejected the path `../plan24_store` because relative `..` paths are not allowed.
-2. **Git push rejected** — the runner tried to push before pulling remote changes; the subsequent rebase + push succeeded, but the job had already failed due to the artifact error.
-
-**Next step:** Fix the artifact path in the workflow (use an absolute path or `${{ github.workspace }}/../plan24_store` without `..`). Re‑run the workflow; the git push/retry logic appears to work once the artifact step passes.
+**Status Report — GitHub Actions (2026-12-06 07:43 UTC)**
 
 ---
 
-*Note: I cannot see your local PC — if the schedules rely on a self‑hosted runner that’s offline, that would also explain the staleness.*
+### 1. `live20.yml` — **stale** (no run for 6.1 h, schedule allows 3.0 h)
+**Likely cause:** GitHub’s scheduled workflow dispatcher is delayed or the workflow file has a syntax/trigger issue that prevents it from queuing.  
+**Next step:** Open the workflow run list in the Actions tab; if no “Scheduled” run appears, check the YAML for a valid `on.schedule` cron and that the file is on `main`. If the YAML looks correct, it’s a GitHub platform delay — re-run manually once to unblock.
+
+---
+
+### 2. `plan21.yml` — **stale** (no run for 54.8 h, schedule allows 30.0 h)
+**Likely cause:** Same class of issue as `live20.yml` — scheduler delay or trigger misconfiguration. The longer gap makes a platform hiccup more likely.  
+**Next step:** Verify the cron expression in `plan21.yml` and that the file is on `main`. If correct, trigger a manual run (workflow_dispatch) to confirm the workflow itself works; then watch for the next scheduled slot.
+
+---
+
+### 3. `plan24.yml` — **failed** (latest run: https://github.com/cenacllc-beep/tradebot/actions/runs/47551081509)
+**Likely cause:** The artifact upload step uses an invalid path:
+```
+Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'.
+Relative pathing '.' and '..' is not allowed.
+```
+The `actions/upload-artifact` action rejects paths containing `..`. The git push/rebase noise later in the log succeeded, so the failure is the artifact step.  
+**Next step:** Edit `plan24.yml` (not a frozen file) and change the `path:` input to an absolute path or a path relative to the repository root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` resolved via `working-directory`). Re-run the workflow.
+
+---
+
+**Note:** The two stale scheduled workflows (`live20.yml`, `plan21.yml`) run on GitHub’s runners; your local PC is not involved. If manual triggers work but scheduled ones don’t, the issue is on GitHub’s side.
