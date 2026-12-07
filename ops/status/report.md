@@ -1,17 +1,12 @@
-**Status Report — GitHub Actions (2026-12-07)**
+**GitHub Actions Status Report — 2026-12-07**
 
----
+| Workflow | State | Problem | Likely Cause | Suggested Next Step |
+|----------|-------|---------|--------------|---------------------|
+| plan21.yml | stale | No run for 75 h (schedule allows 30 h) | Scheduled trigger didn’t fire (GitHub Actions cron can be delayed or skipped if the repo has no recent activity). | Check the workflow’s `on.schedule` cron expression; manually trigger a run from the Actions UI to verify it still works. |
+| plan23.yml | stale | No run for 4.7 h (schedule allows 3 h) | Same as above — scheduled trigger missed its window. | Same as plan21: verify cron and manually trigger once. |
+| plan24.yml | failed | Latest run failed with `http.client.IncompleteRead` from IEM METAR fetch | Transient network/partial response from the external Iowa Environmental Mesonet service (not a code bug). | Re-run the workflow (it will retry the download). If it fails again, add a retry/backoff around the IEM call in `research/plan11.py` (but do not change frozen research code without review). |
 
-### 1. `plan21.yml` — **Stale** (no run for 71.6 h, schedule expects ≤30 h)
-**Likely cause:** The scheduled trigger (cron) isn’t firing — possibly the workflow file was edited and the schedule removed, the repo’s Actions are paused, or the cron syntax is invalid.  
-**Next step:** Open the workflow file in the GitHub UI, verify the `on.schedule.cron` line exists and is valid, and check *Actions → General → Workflow permissions* to ensure Actions aren’t disabled for this repo.
-
----
-
-### 2. `plan24.yml` — **Failed** (IncompleteRead from IEM METAR endpoint)
-**Likely cause:** The Iowa Environmental Mesonet (mesonet.agron.iastate.edu) returned a truncated HTTP response while the runner was downloading METAR data (`plan11.py:348` → `r.read()`). This is a transient network/server issue on the remote side, not a code bug.  
-**Next step:** Re-run the workflow manually (Actions → plan24.yml → “Run workflow”). If it fails again, add a retry/backoff around the `http_iem` call in `plan11.py` (outside frozen files this would be the fix, but per rules I cannot suggest editing `plan11.py`; a manual re-run is the only allowed action here).
-
----
-
-**Note:** I cannot see your local PC — if the stale `plan21.yml` is due to a local-only change (e.g., you disabled the cron locally but didn’t push), you’ll need to push the corrected workflow file.
+**Notes**
+- The plan24 failure is an external-service hiccup; the artifact upload step also warned about a relative path (`../plan24_store`), but that didn’t cause the failure.
+- No other workflows or data feeds show problems.
+- I cannot see your local PC; if the stale workflows are also meant to run locally, check your local scheduler separately.

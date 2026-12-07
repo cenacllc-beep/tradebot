@@ -1,59 +1,55 @@
 # Backup AI status
 
-Generated 2026-12-06 20:34 La Paz (2026-12-07T00:34:22Z UTC). Reads GitHub only; the PC is not reachable from here.
+Generated 2026-12-07 00:01 La Paz (2026-12-07T04:01:24Z UTC). Reads GitHub only; the PC is not reachable from here.
 
-Problems: 2
-- plan21.yml: no run for 71.6 h (schedule allows 30.0 h)
+Problems: 3
+- plan21.yml: no run for 75.0 h (schedule allows 30.0 h)
+- plan23.yml: no run for 4.7 h (schedule allows 3.0 h)
 - plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/47681821793)
 
 | Workflow | State | Age (h) | Limit (h) |
 |---|---|---|---|
 | backup-ai.yml | running | 0.0 | 6.0 |
-| live20.yml | running | 5.3 | 3.0 |
-| plan10.yml | manual-only | 550.8 | - |
-| plan11.yml | manual-only | 106.7 | - |
-| plan15.yml | manual-only | 430.9 | - |
-| plan16.yml | manual-only | 421.3 | - |
-| plan17.yml | manual-only | 421.2 | - |
-| plan18.yml | manual-only | 401.6 | - |
-| plan19.yml | ok | 5.3 | 3.0 |
-| plan20.yml | manual-only | 99.5 | - |
-| plan21.yml | stale | 71.6 | 30.0 |
-| plan22.yml | manual-only | 100.6 | - |
-| plan23.yml | ok | 1.2 | 3.0 |
-| plan24.yml | failed | 6.7 | 30.0 |
+| live20.yml | running | 2.2 | 3.0 |
+| plan10.yml | manual-only | 554.2 | - |
+| plan11.yml | manual-only | 110.2 | - |
+| plan15.yml | manual-only | 434.3 | - |
+| plan16.yml | manual-only | 424.7 | - |
+| plan17.yml | manual-only | 424.7 | - |
+| plan18.yml | manual-only | 405.0 | - |
+| plan19.yml | running | 2.2 | 3.0 |
+| plan20.yml | manual-only | 102.9 | - |
+| plan21.yml | stale | 75.1 | 30.0 |
+| plan22.yml | manual-only | 104.0 | - |
+| plan23.yml | stale | 4.7 | 3.0 |
+| plan24.yml | failed | 10.1 | 30.0 |
 | plan5-lip.yml | disabled | - | - |
-| probe18.yml | manual-only | 432.0 | - |
-| probe19.yml | manual-only | 262.4 | - |
-| probe22.yml | manual-only | 106.8 | - |
-| tradebot-scan.yml | ok | 10.8 | 26.5 |
-| tradebot-settle.yml | ok | 24.0 | 26.0 |
-| trial-scan-backstop.yml | ok | 11.3 | 27.0 |
+| probe18.yml | manual-only | 435.4 | - |
+| probe19.yml | manual-only | 265.9 | - |
+| probe22.yml | manual-only | 110.2 | - |
+| tradebot-scan.yml | ok | 3.1 | 26.5 |
+| tradebot-settle.yml | ok | 3.4 | 26.0 |
+| trial-scan-backstop.yml | ok | 3.4 | 27.0 |
 
 | Data | State | Newest commit | Age (h) | Limit (h) |
 |---|---|---|---|---|
-| research/data/live20 | ok | 2026-12-07T00:33:22Z | 0.0 | 6 |
-| research/data/plan19 | ok | 2026-12-07T00:25:19Z | 0.2 | 3 |
-| research/data/plan20 | info | 2026-12-02T17:07:15Z | 103.5 | - |
-| research/results | info | 2026-12-03T14:59:39Z | 81.6 | - |
-| trial | ok | 2026-12-06T00:58:45Z | 23.6 | 30 |
+| research/data/live20 | ok | 2026-12-07T04:00:57Z | 0.0 | 6 |
+| research/data/plan19 | ok | 2026-12-07T03:45:02Z | 0.3 | 3 |
+| research/data/plan20 | info | 2026-12-02T17:07:15Z | 106.9 | - |
+| research/results | info | 2026-12-03T14:59:39Z | 85.0 | - |
+| trial | ok | 2026-12-07T00:58:50Z | 3.0 | 30 |
 
 ## Report (model: nvidia/nemotron-3-ultra-550b-a55b; advice only)
 
-**Status Report — GitHub Actions (2026-12-07)**
+**GitHub Actions Status Report — 2026-12-07**
 
----
+| Workflow | State | Problem | Likely Cause | Suggested Next Step |
+|----------|-------|---------|--------------|---------------------|
+| plan21.yml | stale | No run for 75 h (schedule allows 30 h) | Scheduled trigger didn’t fire (GitHub Actions cron can be delayed or skipped if the repo has no recent activity). | Check the workflow’s `on.schedule` cron expression; manually trigger a run from the Actions UI to verify it still works. |
+| plan23.yml | stale | No run for 4.7 h (schedule allows 3 h) | Same as above — scheduled trigger missed its window. | Same as plan21: verify cron and manually trigger once. |
+| plan24.yml | failed | Latest run failed with `http.client.IncompleteRead` from IEM METAR fetch | Transient network/partial response from the external Iowa Environmental Mesonet service (not a code bug). | Re-run the workflow (it will retry the download). If it fails again, add a retry/backoff around the IEM call in `research/plan11.py` (but do not change frozen research code without review). |
 
-### 1. `plan21.yml` — **Stale** (no run for 71.6 h, schedule expects ≤30 h)
-**Likely cause:** The scheduled trigger (cron) isn’t firing — possibly the workflow file was edited and the schedule removed, the repo’s Actions are paused, or the cron syntax is invalid.  
-**Next step:** Open the workflow file in the GitHub UI, verify the `on.schedule.cron` line exists and is valid, and check *Actions → General → Workflow permissions* to ensure Actions aren’t disabled for this repo.
-
----
-
-### 2. `plan24.yml` — **Failed** (IncompleteRead from IEM METAR endpoint)
-**Likely cause:** The Iowa Environmental Mesonet (mesonet.agron.iastate.edu) returned a truncated HTTP response while the runner was downloading METAR data (`plan11.py:348` → `r.read()`). This is a transient network/server issue on the remote side, not a code bug.  
-**Next step:** Re-run the workflow manually (Actions → plan24.yml → “Run workflow”). If it fails again, add a retry/backoff around the `http_iem` call in `plan11.py` (outside frozen files this would be the fix, but per rules I cannot suggest editing `plan11.py`; a manual re-run is the only allowed action here).
-
----
-
-**Note:** I cannot see your local PC — if the stale `plan21.yml` is due to a local-only change (e.g., you disabled the cron locally but didn’t push), you’ll need to push the corrected workflow file.
+**Notes**
+- The plan24 failure is an external-service hiccup; the artifact upload step also warned about a relative path (`../plan24_store`), but that didn’t cause the failure.
+- No other workflows or data feeds show problems.
+- I cannot see your local PC; if the stale workflows are also meant to run locally, check your local scheduler separately.
