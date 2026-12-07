@@ -1,12 +1,25 @@
-**GitHub Actions Status Report — 2026-12-07**
+**Status Report — GitHub Actions Jobs**
 
-| Workflow | State | Problem | Likely Cause | Suggested Next Step |
-|----------|-------|---------|--------------|---------------------|
-| plan21.yml | stale | No run for 75 h (schedule allows 30 h) | Scheduled trigger didn’t fire (GitHub Actions cron can be delayed or skipped if the repo has no recent activity). | Check the workflow’s `on.schedule` cron expression; manually trigger a run from the Actions UI to verify it still works. |
-| plan23.yml | stale | No run for 4.7 h (schedule allows 3 h) | Same as above — scheduled trigger missed its window. | Same as plan21: verify cron and manually trigger once. |
-| plan24.yml | failed | Latest run failed with `http.client.IncompleteRead` from IEM METAR fetch | Transient network/partial response from the external Iowa Environmental Mesonet service (not a code bug). | Re-run the workflow (it will retry the download). If it fails again, add a retry/backoff around the IEM call in `research/plan11.py` (but do not change frozen research code without review). |
+---
 
-**Notes**
-- The plan24 failure is an external-service hiccup; the artifact upload step also warned about a relative path (`../plan24_store`), but that didn’t cause the failure.
-- No other workflows or data feeds show problems.
-- I cannot see your local PC; if the stale workflows are also meant to run locally, check your local scheduler separately.
+### 1. `plan21.yml` — stale (no run for 78.5 h, schedule allows 30 h)
+**Likely cause:** The scheduled trigger (cron) either isn’t firing or the workflow was disabled/removed from the schedule.  
+**Next step:** Check the workflow file’s `on.schedule` cron expression and verify it’s still present in the repo; then manually trigger a run from the Actions UI to confirm it executes.
+
+---
+
+### 2. `plan23.yml` — stale (no run for 8.2 h, schedule allows 3 h)
+**Likely cause:** Same class of issue as plan21 — cron not firing or workflow disabled.  
+**Next step:** Inspect `plan23.yml`’s schedule block and run a manual dispatch to verify the workflow still works.
+
+---
+
+### 3. `plan24.yml` — failed (latest run error)
+**Likely cause:** `http.client.IncompleteRead` while fetching METAR data from the IEM service (`plan11.py:395`). The remote server closed the connection before sending the full response body (47,956 bytes read, more expected). This is a transient network/upstream issue, not a code bug.  
+**Next step:** Re-run the workflow (manual dispatch). If it fails again, add a retry/backoff around the IEM HTTP call in `plan11.py` (outside frozen files this would be the fix, but per rules I cannot suggest editing `plan11.py`; a human must decide whether to patch the research helper).
+
+---
+
+**Note:** The artifact upload step also failed because the path `../plan24_store` uses `..`, which GitHub Actions no longer allows. That’s a secondary issue that will surface on the next successful run.
+
+**PC visibility:** I cannot see your local machine; if the cron schedules rely on a self-hosted runner that’s offline, that would also explain the staleness.
