@@ -7,15 +7,15 @@
  },
  "data": [
   {
-   "age_hours": 0.0,
+   "age_hours": 0.4,
    "limit_hours": 6,
-   "newest_commit_at": "2026-12-07T07:31:20Z",
+   "newest_commit_at": "2026-12-07T08:31:10Z",
    "path": "research/data/live20",
    "problem": null,
    "state": "ok"
   },
   {
-   "age_hours": 0.4,
+   "age_hours": 1.8,
    "limit_hours": 3,
    "newest_commit_at": "2026-12-07T07:05:20Z",
    "path": "research/data/plan19",
@@ -23,7 +23,7 @@
    "state": "ok"
   },
   {
-   "age_hours": 110.4,
+   "age_hours": 111.8,
    "limit_hours": null,
    "newest_commit_at": "2026-12-02T17:07:15Z",
    "path": "research/data/plan20",
@@ -31,7 +31,7 @@
    "state": "info"
   },
   {
-   "age_hours": 88.5,
+   "age_hours": 89.9,
    "limit_hours": null,
    "newest_commit_at": "2026-12-03T14:59:39Z",
    "path": "research/results",
@@ -39,7 +39,7 @@
    "state": "info"
   },
   {
-   "age_hours": 6.5,
+   "age_hours": 7.9,
    "limit_hours": 30,
    "newest_commit_at": "2026-12-07T00:58:50Z",
    "path": "trial",
@@ -48,17 +48,17 @@
   }
  ],
  "errors": [],
- "generated_at": "2026-12-07T07:31:28Z",
- "generated_at_la_paz": "2026-12-07 03:31",
+ "generated_at": "2026-12-07T08:52:55Z",
+ "generated_at_la_paz": "2026-12-07 04:52",
  "issue": "update",
  "key_present": true,
  "note": "Reads GitHub only; the PC is not reachable from here.",
  "problems": [
-  "plan21.yml: no run for 78.5 h (schedule allows 30.0 h)",
-  "plan23.yml: no run for 8.2 h (schedule allows 3.0 h)",
+  "live20.yml: no run for 7.0 h (schedule allows 3.0 h)",
+  "plan21.yml: no run for 79.9 h (schedule allows 30.0 h)",
   "plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/47681821793)"
  ],
- "report_text": "**Status Report \u2014 GitHub Actions Jobs**\n\n---\n\n### 1. `plan21.yml` \u2014 stale (no run for 78.5 h, schedule allows 30 h)\n**Likely cause:** The scheduled trigger (cron) either isn\u2019t firing or the workflow was disabled/removed from the schedule.  \n**Next step:** Check the workflow file\u2019s `on.schedule` cron expression and verify it\u2019s still present in the repo; then manually trigger a run from the Actions UI to confirm it executes.\n\n---\n\n### 2. `plan23.yml` \u2014 stale (no run for 8.2 h, schedule allows 3 h)\n**Likely cause:** Same class of issue as plan21 \u2014 cron not firing or workflow disabled.  \n**Next step:** Inspect `plan23.yml`\u2019s schedule block and run a manual dispatch to verify the workflow still works.\n\n---\n\n### 3. `plan24.yml` \u2014 failed (latest run error)\n**Likely cause:** `http.client.IncompleteRead` while fetching METAR data from the IEM service (`plan11.py:395`). The remote server closed the connection before sending the full response body (47,956 bytes read, more expected). This is a transient network/upstream issue, not a code bug.  \n**Next step:** Re-run the workflow (manual dispatch). If it fails again, add a retry/backoff around the IEM HTTP call in `plan11.py` (outside frozen files this would be the fix, but per rules I cannot suggest editing `plan11.py`; a human must decide whether to patch the research helper).\n\n---\n\n**Note:** The artifact upload step also failed because the path `../plan24_store` uses `..`, which GitHub Actions no longer allows. That\u2019s a secondary issue that will surface on the next successful run.\n\n**PC visibility:** I cannot see your local machine; if the cron schedules rely on a self-hosted runner that\u2019s offline, that would also explain the staleness.",
+ "report_text": "**GitHub Actions Status Report \u2014 2026-12-07 08:52 UTC**\n\n---\n\n### 1. `live20.yml` \u2014 **stale** (no run for 7.0 h, schedule allows 3.0 h)\n**Likely cause:** The scheduled trigger didn\u2019t fire (cron mis-match, workflow disabled, or runner queue delay).  \n**Next step:** Check the workflow file\u2019s `on.schedule` cron expression and confirm the workflow is enabled in the Actions tab. If it looks correct, manually trigger a run to verify the runner picks it up.\n\n---\n\n### 2. `plan21.yml` \u2014 **stale** (no run for 79.9 h, schedule allows 30.0 h)\n**Likely cause:** Same class of issue as `live20.yml` \u2014 scheduled trigger not firing for an extended period.  \n**Next step:** Inspect `plan21.yml`\u2019s cron schedule and workflow enabled state. Manually run once to confirm the pipeline works; then monitor the next scheduled window.\n\n---\n\n### 3. `plan24.yml` \u2014 **failed** (latest run: https://github.com/cenacllc-beep/tradebot/actions/runs/47681821793)\n**Likely cause:** Network-level HTTP truncation while fetching METAR data from the IEM service (`http.client.IncompleteRead: 47956 bytes read`). The request started but the response stream closed early. This is a transient upstream / network issue, not a code bug.  \n**Next step:** Re-run the workflow (it will retry the download). If it fails again, add a retry/backoff wrapper around the IEM fetch in `research/plan11.py` (outside frozen files) or increase the HTTP timeout. The artifact-upload path error (`..` not allowed) is a secondary symptom of the early failure \u2014 it will resolve once the main job succeeds.\n\n---\n\n**Note:** I cannot see your local PC; if the stale workflows are also triggered from a local machine (e.g., `act` or a self-hosted runner), check that machine\u2019s connectivity and scheduler.",
  "repository": "cenacllc-beep/tradebot",
  "schema": 1,
  "workflows": [
@@ -70,23 +70,23 @@
     "attempt": 1,
     "branch": "main",
     "conclusion": null,
-    "created_at": "2026-12-07T07:31:16Z",
-    "event": "workflow_dispatch",
-    "id": 47772467631,
+    "created_at": "2026-12-07T08:52:44Z",
+    "event": "schedule",
+    "id": 47784447369,
     "status": "in_progress",
     "title": "Backup AI operator",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/47772467631"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/47784447369"
    },
    "latest_completed": {
     "attempt": 1,
     "branch": "main",
     "conclusion": "success",
-    "created_at": "2026-12-07T04:01:12Z",
+    "created_at": "2026-12-07T07:31:16Z",
     "event": "workflow_dispatch",
-    "id": 47746278092,
+    "id": 47772467631,
     "status": "completed",
     "title": "Backup AI operator",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/47746278092"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/47772467631"
    },
    "limit_minutes": 360,
    "name": "Backup AI operator",
@@ -97,7 +97,7 @@
    "state": "running"
   },
   {
-   "age_minutes": 340,
+   "age_minutes": 422,
    "expected_max_gap_minutes": 60,
    "file": "live20.yml",
    "latest": {
@@ -124,14 +124,14 @@
    },
    "limit_minutes": 180,
    "name": "PLAN20 forward logger (research)",
-   "problem": null,
+   "problem": "no run for 7.0 h (schedule allows 3.0 h)",
    "schedule": [
     "7 * * * *"
    ],
-   "state": "running"
+   "state": "stale"
   },
   {
-   "age_minutes": 33465,
+   "age_minutes": 33547,
    "expected_max_gap_minutes": null,
    "file": "plan10.yml",
    "latest": {
@@ -163,7 +163,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 6820,
+   "age_minutes": 6901,
    "expected_max_gap_minutes": null,
    "file": "plan11.yml",
    "latest": {
@@ -195,7 +195,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 26268,
+   "age_minutes": 26349,
    "expected_max_gap_minutes": null,
    "file": "plan15.yml",
    "latest": {
@@ -227,7 +227,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 25693,
+   "age_minutes": 25774,
    "expected_max_gap_minutes": null,
    "file": "plan16.yml",
    "latest": {
@@ -259,7 +259,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 25692,
+   "age_minutes": 25773,
    "expected_max_gap_minutes": null,
    "file": "plan17.yml",
    "latest": {
@@ -291,7 +291,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 24512,
+   "age_minutes": 24593,
    "expected_max_gap_minutes": null,
    "file": "plan18.yml",
    "latest": {
@@ -323,7 +323,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 341,
+   "age_minutes": 423,
    "expected_max_gap_minutes": 60,
    "file": "plan19.yml",
    "latest": {
@@ -357,7 +357,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 6384,
+   "age_minutes": 6466,
    "expected_max_gap_minutes": null,
    "file": "plan20.yml",
    "latest": {
@@ -389,7 +389,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 4714,
+   "age_minutes": 4796,
    "expected_max_gap_minutes": 1440,
    "file": "plan21.yml",
    "latest": {
@@ -416,7 +416,7 @@
    },
    "limit_minutes": 1800,
    "name": "PLAN21 walk-forward learning engine (research)",
-   "problem": "no run for 78.5 h (schedule allows 30.0 h)",
+   "problem": "no run for 79.9 h (schedule allows 30.0 h)",
    "schedule": [
     "10 4-23 1 * *",
     "10 * 2 * *",
@@ -426,7 +426,7 @@
    "state": "stale"
   },
   {
-   "age_minutes": 6453,
+   "age_minutes": 6534,
    "expected_max_gap_minutes": null,
    "file": "plan22.yml",
    "latest": {
@@ -458,41 +458,41 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 491,
+   "age_minutes": 52,
    "expected_max_gap_minutes": 60,
    "file": "plan23.yml",
    "latest": {
     "attempt": 1,
     "branch": "main",
     "conclusion": "success",
-    "created_at": "2026-12-06T23:19:42Z",
+    "created_at": "2026-12-07T08:00:23Z",
     "event": "schedule",
-    "id": 47715531115,
+    "id": 47776463073,
     "status": "completed",
     "title": "PLAN23 limit-order copies (research)",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/47715531115"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/47776463073"
    },
    "latest_completed": {
     "attempt": 1,
     "branch": "main",
     "conclusion": "success",
-    "created_at": "2026-12-06T23:19:42Z",
+    "created_at": "2026-12-07T08:00:23Z",
     "event": "schedule",
-    "id": 47715531115,
+    "id": 47776463073,
     "status": "completed",
     "title": "PLAN23 limit-order copies (research)",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/47715531115"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/47776463073"
    },
    "limit_minutes": 180,
    "name": "PLAN23 limit-order copies (research)",
-   "problem": "no run for 8.2 h (schedule allows 3.0 h)",
+   "problem": null,
    "schedule": [
     "15 * * * *"
    ],
-   "state": "stale"
+   "state": "ok"
   },
   {
-   "age_minutes": 818,
+   "age_minutes": 899,
    "expected_max_gap_minutes": 1440,
    "file": "plan24.yml",
    "latest": {
@@ -540,7 +540,7 @@
    "state": "disabled"
   },
   {
-   "age_minutes": 26335,
+   "age_minutes": 26417,
    "expected_max_gap_minutes": null,
    "file": "probe18.yml",
    "latest": {
@@ -572,7 +572,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 16164,
+   "age_minutes": 16245,
    "expected_max_gap_minutes": null,
    "file": "probe19.yml",
    "latest": {
@@ -604,7 +604,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 6824,
+   "age_minutes": 6905,
    "expected_max_gap_minutes": null,
    "file": "probe22.yml",
    "latest": {
@@ -636,7 +636,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 395,
+   "age_minutes": 476,
    "expected_max_gap_minutes": 1230,
    "file": "tradebot-scan.yml",
    "latest": {
@@ -672,7 +672,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 413,
+   "age_minutes": 495,
    "expected_max_gap_minutes": 1200,
    "file": "tradebot-settle.yml",
    "latest": {
@@ -706,7 +706,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 413,
+   "age_minutes": 494,
    "expected_max_gap_minutes": 1260,
    "file": "trial-scan-backstop.yml",
    "latest": {
