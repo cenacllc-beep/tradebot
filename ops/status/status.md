@@ -1,44 +1,43 @@
 # Backup AI status
 
-Generated 2026-12-07 19:13 La Paz (2026-12-07T23:13:42Z UTC). Reads GitHub only; the PC is not reachable from here.
+Generated 2026-12-07 22:57 La Paz (2026-12-08T02:57:30Z UTC). Reads GitHub only; the PC is not reachable from here.
 
-Problems: 4
-- plan19.yml: no run for 6.5 h (schedule allows 3.0 h)
-- plan21.yml: no run for 94.2 h (schedule allows 30.0 h)
-- plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/47681821793)
-- research/data/plan19 last committed 6.8 h ago (limit 3 h)
+Problems: 3
+- plan21.yml: no run for 98.0 h (schedule allows 30.0 h)
+- plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/47938672380)
+- tradebot-settle.yml: no run for 26.3 h (schedule allows 26.0 h)
 
 | Workflow | State | Age (h) | Limit (h) |
 |---|---|---|---|
 | backup-ai.yml | running | 0.0 | 6.0 |
-| live20.yml | running | 3.2 | 3.0 |
-| plan10.yml | manual-only | 573.5 | - |
-| plan11.yml | manual-only | 129.4 | - |
-| plan15.yml | manual-only | 453.5 | - |
-| plan16.yml | manual-only | 443.9 | - |
-| plan17.yml | manual-only | 443.9 | - |
-| plan18.yml | manual-only | 424.2 | - |
-| plan19.yml | stale | 11.8 | 3.0 |
-| plan20.yml | manual-only | 122.1 | - |
-| plan21.yml | stale | 94.3 | 30.0 |
-| plan22.yml | manual-only | 123.2 | - |
-| plan23.yml | ok | 1.4 | 3.0 |
-| plan24.yml | failed | 0.3 | 30.0 |
+| live20.yml | running | 1.1 | 3.0 |
+| plan10.yml | manual-only | 577.2 | - |
+| plan11.yml | manual-only | 133.1 | - |
+| plan15.yml | manual-only | 457.2 | - |
+| plan16.yml | manual-only | 447.6 | - |
+| plan17.yml | manual-only | 447.6 | - |
+| plan18.yml | manual-only | 428.0 | - |
+| plan19.yml | running | 1.1 | 3.0 |
+| plan20.yml | manual-only | 125.8 | - |
+| plan21.yml | stale | 98.0 | 30.0 |
+| plan22.yml | manual-only | 127.0 | - |
+| plan23.yml | running | 2.5 | 3.0 |
+| plan24.yml | failed | 4.1 | 30.0 |
 | plan5-lip.yml | disabled | - | - |
-| probe18.yml | manual-only | 454.6 | - |
-| probe19.yml | manual-only | 285.1 | - |
-| probe22.yml | manual-only | 129.4 | - |
-| tradebot-scan.yml | ok | 7.5 | 26.5 |
-| tradebot-settle.yml | ok | 22.6 | 26.0 |
-| trial-scan-backstop.yml | ok | 8.2 | 27.0 |
+| probe18.yml | manual-only | 458.4 | - |
+| probe19.yml | manual-only | 288.8 | - |
+| probe22.yml | manual-only | 133.2 | - |
+| tradebot-scan.yml | ok | 11.2 | 26.5 |
+| tradebot-settle.yml | stale | 26.3 | 26.0 |
+| trial-scan-backstop.yml | ok | 11.9 | 27.0 |
 
 | Data | State | Newest commit | Age (h) | Limit (h) |
 |---|---|---|---|---|
-| research/data/live20 | ok | 2026-12-07T22:58:08Z | 0.3 | 6 |
-| research/data/plan19 | stale | 2026-12-07T16:25:23Z | 6.8 | 3 |
-| research/data/plan20 | info | 2026-12-02T17:07:15Z | 126.1 | - |
-| research/results | info | 2026-12-03T14:59:39Z | 104.2 | - |
-| trial | ok | 2026-12-07T00:58:50Z | 22.2 | 30 |
+| research/data/live20 | ok | 2026-12-08T02:57:08Z | 0.0 | 6 |
+| research/data/plan19 | ok | 2026-12-08T02:05:20Z | 0.9 | 3 |
+| research/data/plan20 | info | 2026-12-02T17:07:15Z | 129.8 | - |
+| research/results | info | 2026-12-03T14:59:39Z | 108.0 | - |
+| trial | ok | 2026-12-07T00:58:50Z | 26.0 | 30 |
 
 ## Report (model: nvidia/nemotron-3-ultra-550b-a55b; advice only)
 
@@ -46,30 +45,22 @@ Problems: 4
 
 ---
 
-### 1. `plan19.yml` — stale (no run for 6.5 h, schedule allows 3 h)
-**Likely cause:** The scheduled trigger didn’t fire, or the workflow was disabled/paused.  
-**Next step:** Check the workflow’s “Runs” tab on GitHub — see if it’s queued, disabled, or hitting a concurrency limit. If it’s a cron schedule, verify the cron expression and timezone in the YAML.
+### 1. `plan21.yml` — stale (no run for 98 h, schedule allows 30 h)
+**Likely cause:** The scheduled trigger (cron) isn’t firing — workflow may be disabled, cron syntax wrong, or GitHub’s scheduler delayed.  
+**Next step:** Open the workflow file, confirm `on.schedule.cron` is correct and the workflow isn’t disabled in the Actions UI; if it looks fine, trigger a manual run to unblock.
 
 ---
 
-### 2. `plan21.yml` — stale (no run for 94.2 h, schedule allows 30 h)
-**Likely cause:** Same class of issue as plan19 — scheduled trigger not firing. The longer gap suggests it may have been missed for multiple cycles.  
-**Next step:** Same as above — open the workflow on GitHub, confirm it’s enabled, and check recent workflow-run history for any pattern (e.g., only runs on weekdays).
+### 2. `plan24.yml` — failed (latest run error)
+**Likely cause:** The `upload-artifact` step uses a path containing `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`), which GitHub Actions rejects.  
+**Next step:** Edit the workflow to use an absolute path (e.g., `${{ github.workspace }}/../plan24_store` or a path fully inside the workspace) so no `..` appears.
 
 ---
 
-### 3. `plan24.yml` — failed (run 47681821793)
-**Likely cause:** Network-level `http.client.IncompleteRead` while fetching METAR data from the IEM service (`plan11.py:http_iem`). The remote server closed the connection before sending the full response. This is a transient upstream/network issue, not a code bug.  
-**Next step:** Re-run the workflow manually from the Actions UI. If it fails again, add a retry/backoff around the `get_bytes` call in `plan11.py` (but that file is research code — you’d need a human to approve any change).
+### 3. `tradebot-settle.yml` — stale (no run for 26.3 h, schedule allows 26 h)
+**Likely cause:** Slight scheduler drift or a missed cron tick; the workflow is only ~0.3 h overdue.  
+**Next step:** Verify the cron schedule in the file and that the workflow is enabled; if both are correct, a manual run will reset the timer — otherwise investigate scheduler health.
 
 ---
 
-### 4. `research/data/plan19` — stale (last commit 6.8 h ago, limit 3 h)
-**Likely cause:** The job that writes to this data path (likely plan19.yml) hasn’t run, so no new commit was pushed.  
-**Next step:** Fix the plan19.yml stale run (item 1). Once that workflow runs and commits, this data freshness will recover automatically.
-
----
-
-**Note:** The artifact-upload error in the plan24 log (`Relative pathing '.' and '..' is not allowed`) is a side effect of the earlier failure — it won’t block the next successful run. No action needed there.
-
-**PC-side issues:** None of these problems indicate an issue on your local machine; all are GitHub Actions scheduling or upstream network behavior.
+*Note: I cannot see your local PC; if any workflow relies on a self-hosted runner or local secrets, check that machine’s connectivity and runner status.*
