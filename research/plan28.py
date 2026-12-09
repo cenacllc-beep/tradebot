@@ -24,6 +24,7 @@ ENS_STEPS = (12, 15, 18, 21, 24, 36, 39, 42, 45, 48)  # bracket every CONUS mark
 AIFS_STEPS = (12, 18, 24, 36, 42, 48)               # AIFS single is 6-hourly
 MEMBERS = 50                                        # the 50 perturbed members (numbers 1-50): the open-data
                                                     # ensemble files carry no control tp (seen 2026-12-09)
+TO_MM = {"m": 1000.0, "kg m**-2": 1.0}             # IFS tp is in metres, AIFS tp in kg/m2 (= mm; seen 2026-12-09)
 MIN_LAND = 0.5                                      # land-sea mask cut-off (PLAN28 section 1)
 MAX_GAP = 4096                                      # merge byte ranges closer than this into one request
 KEEP_DAYS = 4                                       # the site keeps about 4 days (PROBE27)
@@ -177,7 +178,7 @@ def check_field(gid, r, day, step, key, pts):
     g = lambda k: eccodes.codes_get(gid, k)   # noqa: E731
     got = dict(shortName=g("shortName"), units=g("units"), dataDate=str(g("dataDate")), dataTime=int(g("dataTime")),
                startStep=int(g("startStep")), endStep=int(g("endStep")))
-    want = dict(shortName="tp", units="m", dataDate=day, dataTime=RUN_HOUR * 100, startStep=0, endStep=step)
+    want = dict(shortName="tp", units=got["units"] if got["units"] in TO_MM else "m or kg m**-2", dataDate=day, dataTime=RUN_HOUR * 100, startStep=0, endStep=step)
     if got != want:
         raise ValueError("%s %dh: field %s, expected %s" % (key, step, got, want))
     if grid_sig(gid) != pts["grid_sig"]:
@@ -186,8 +187,8 @@ def check_field(gid, r, day, step, key, pts):
         n = int(g("number"))
         if n != int(r.get("number", 0) or 0):
             raise ValueError("ens %dh: member %s decoded, index says %s" % (step, n, r.get("number")))
-        return n
-    return 0
+        return n, TO_MM[got["units"]]
+    return 0, TO_MM[got["units"]]
 
 
 def collect_run(day, pts, pts_sha):
@@ -213,13 +214,13 @@ def collect_run(day, pts, pts_sha):
             lms = [lm]
             seen = set()
             for r, gid in fields(st, tp, lms):
-                member = check_field(gid, r, day, step, key, pts)
+                member, to_mm = check_field(gid, r, day, step, key, pts)
                 if member in seen:
                     raise ValueError("%s %dh: member %d twice" % (key, step, member))
                 seen.add(member)
                 vals = eccodes.codes_get_values(gid)
                 for name, i in idx.items():
-                    mm = round(float(vals[i]) * 1000.0, 4)
+                    mm = round(float(vals[i]) * to_mm, 4)
                     if key == "ens":
                         out["ens"][name].setdefault(str(step), {})[str(member)] = mm
                     else:

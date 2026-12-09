@@ -2990,3 +2990,6 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   every window on its own cut frame (about 33 runner hours); the per-day check above is the proportionate guard.
   SHA-256: research/PLAN29.md a8389252e8251551486c34c20e1fd7b4636a4d6a278ba7bb079de3bc97d9c382, research/plan29.py 3857b5f56198305d5e1a485d4b35099bda9ed409049fb971706928683591dff2,
   research/results/probe27_indicators.json (frozen column list) 97bd7aec476a06319419f07ec0d5595b60736b1207c50f32993cb350b6994df2.
+- 2026-12-09 ~14:40Z PLAN28 collector: the field check refused every run because AIFS single reports tp in kg m**-2
+  (= mm) while the IFS ensemble uses metres; the ensemble steps had all passed. The collector now converts by the
+  decoded unit (m x 1000, kg m**-2 x 1) and still refuses any other unit. Nothing was stored by the refused runs.
