@@ -22,7 +22,8 @@ BASE = "https://data.ecmwf.int/forecasts"
 RUN_HOUR = 12                                       # the 12z run only (PLAN28 section 3); 18z never
 ENS_STEPS = (12, 15, 18, 21, 24, 36, 39, 42, 45, 48)  # bracket every CONUS market day [D0, D1] (D0 = 17-20 h after 12z)
 AIFS_STEPS = (12, 18, 24, 36, 42, 48)               # AIFS single is 6-hourly
-MEMBERS = 51                                        # control (number 0) and 50 perturbed members
+MEMBERS = 50                                        # the 50 perturbed members (numbers 1-50): the open-data
+                                                    # ensemble files carry no control tp (seen 2026-12-09)
 MIN_LAND = 0.5                                      # land-sea mask cut-off (PLAN28 section 1)
 MAX_GAP = 4096                                      # merge byte ranges closer than this into one request
 KEEP_DAYS = 4                                       # the site keeps about 4 days (PROBE27)
@@ -190,7 +191,7 @@ def check_field(gid, r, day, step, key, pts):
 
 
 def collect_run(day, pts, pts_sha):
-    """Fetch one 12z run: IFS ensemble tp (control + 50 members) and AIFS single tp at each station's fixed point, in
+    """Fetch one 12z run: IFS ensemble tp (50 perturbed members) and AIFS single tp at each station's fixed point, in
     millimetres (4 decimals), accumulated from the run's start. Raises NotYet when any step is not complete."""
     import eccodes
     idx = {k: v["use"]["index"] for k, v in pts["points"].items()}
@@ -198,7 +199,7 @@ def collect_run(day, pts, pts_sha):
                points_sha256=pts_sha, point_index=idx, last_modified={}, ens={k: {} for k in idx},
                aifs={k: {} for k in idx})
     for model, stream, steps, key in (("ifs", "enfo", ENS_STEPS, "ens"), ("aifs-single", "oper", AIFS_STEPS, "aifs")):
-        typ, types = ("ef", ("cf", "pf")) if key == "ens" else ("fc", ("fc",))
+        typ, types = ("ef", ("pf",)) if key == "ens" else ("fc", ("fc",))
         for step in steps:
             st = stem(day, model, stream, typ, step)
             recs, lm = index(st)
@@ -223,7 +224,7 @@ def collect_run(day, pts, pts_sha):
                         out["ens"][name].setdefault(str(step), {})[str(member)] = mm
                     else:
                         out["aifs"][name][str(step)] = mm
-            if key == "ens" and seen != set(range(MEMBERS)):
+            if key == "ens" and seen != set(range(1, MEMBERS + 1)):
                 raise NotYet("ens %dh: members %d of %d" % (step, len(seen), MEMBERS))
             out["last_modified"]["%s/%d" % (key, step)] = _latest(lms)
     out["ens_values"] = sum(len(m) for s in out["ens"].values() for m in s.values())

@@ -2975,3 +2975,7 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   each run records the points file's SHA-256, the save job checks completeness and the run date and adds only new files,
   at most 2 runs per call, newest first. The scorer is not written yet; PLAN28 is not frozen (counted days start after
   the freeze, PLAN28 section 4).
+- 2026-12-09 ~14:05Z PLAN28 collector, first runs: ECMWF's open ensemble files carry tp for the 50 perturbed members
+  only (no control: 50 'pf' records per step, params tp and tprate), so no run could be stored. The draft and the
+  collector now use the 50 members (PLAN28 sections 1-2, not frozen; no market price read). The grid points were fixed
+  from the 8 Dec 12z run's land-sea mask (ifs/oper step 0): all 35 stations on a land point (research/results/plan28_points.json).

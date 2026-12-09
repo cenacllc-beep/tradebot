@@ -89,7 +89,7 @@ jobs:
           assert d.get("plan") == "PLAN28"
           if n.startswith("ecmwf_"):
               assert d.get("run") == "%s 12z" % n[6:14]
-              assert d.get("ens_values") == 35 * 10 * 51 and len(d.get("ens", {})) == 35
+              assert d.get("ens_values") == 35 * 10 * 50 and len(d.get("ens", {})) == 35
               assert all(len(v) == 6 for v in d.get("aifs", {}).values()) and len(d.get("aifs", {})) == 35
           else:
               assert len(d.get("points", {})) == 35

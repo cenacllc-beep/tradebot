@@ -16,7 +16,7 @@ advice.
 - PROBE27 (2026-12-09, CHANGELOG) found that ECMWF's open-data site keeps about 4 days of runs (Dec 6-9 at the time),
   that IFS ensemble tp exists for the control and 50 members, that AIFS single exists, and that the AIFS ensemble was not
   at the path tried (404). So this cannot be a past-data test: forecasts are collected from now on and scored once.
-- **Expected failure mode:** raw member shares are uncalibrated (grid-box drizzle, and many 0/51 or 51/51 shares), so
+- **Expected failure mode:** raw member shares are uncalibrated (grid-box drizzle, and many 0/50 or 50/50 shares), so
   the rules will see many false "long shots" and "favorites"; the matched-price placebo is the guard against that.
 
 ## 1. Data
@@ -26,7 +26,8 @@ advice.
   trace counted as 0 (The Weather Company).
 - **ECMWF open data (data.ecmwf.int, CC BY 4.0, read-only):** the **12z** run of the day before each market day:
   - **IFS ensemble** (`ifs/0p25/enfo`, type `ef`): total precipitation `tp` (metres, accumulated from the run's start)
-    of the control and 50 perturbed members;
+    of the 50 perturbed members (the open-data ensemble files carry no control tp: seen 2026-12-09 on the first
+    collector run, before any market price was read);
   - **AIFS single** (`aifs-single/0p25/oper`, type `fc`): its deterministic `tp`.
   Values are taken, per station, at the nearest of the four grid points around it whose land-sea mask (`lsm` of the same
   run, fraction of land) is at least 0.5; if none of the four is land, or the run has no `lsm` field, the nearest point,
@@ -40,7 +41,7 @@ advice.
 - **Steps:** for a market day [D0, D1] (UTC), the accumulated tp is interpolated linearly in time between the run's
   available steps on either side of D0 and of D1; precipitation = tp(D1) - tp(D0), clipped at 0.
 - **Rain in a member:** precipitation at least 0.254 mm (0.01 inch).
-- **IFS ensemble chance:** p_ens = members with rain / members available (51 when complete; a run with fewer than 40
+- **IFS ensemble chance:** p_ens = members with rain / members available (50 when complete; a run with fewer than 40
   members for a station gives no forecast, counted).
 - **AIFS single:** a single forecast, not a chance, so it is **not traded**: only its accuracy is reported (rain or not
   against the result; hit rate, and the Peirce skill score against the market mid read as rain when at or above 0.5).
