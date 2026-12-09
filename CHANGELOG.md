@@ -2924,3 +2924,11 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   only; Kronos pinned to a commit with pinned requirements), and fixes: PyPI torch instead of a new domain, a warm-up
   before timing TimesFM, Kronos's timestamps, a day's fallback for ECMWF, per-tool environments with failure records,
   no pip cache and environments removed after use (disk). Hugging Face's file CDN is reached through huggingface.co.
+- PROBE27 forecasters run (2026-12-09 13:26-13:31 UTC): all three installed and ran on made-up data. TimesFM 2.5 200M
+  (google/timesfm-2.5-200m-pytorch rev 1d952420, timesfm 3.0.2, torch 2.14.1, huggingface_hub 2.6.0): 0.21 s per
+  forecast, quantiles (1, 10, 10) = mean + 0.1..0.9. Chronos-2 (amazon/chronos-2 rev 29ec3766, chronos-forecasting
+  2.3.2, pandas 3.1.2): 0.06 s per forecast. Kronos-small (NeoQuasar/Kronos-small rev 901c26c1, tokenizer
+  Kronos-Tokenizer-base rev 0e011738, code 67b630e6): 2.5 s per sampled path (20 paths 50 s). Its save job refused
+  to commit (the artifact was downloaded inside the checkout and counted as "other files"): fixed, downloads now go to
+  the runner's temp folder; the numbers above are read from the job log (the artifact store cannot be reached from
+  this session).
