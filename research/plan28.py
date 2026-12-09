@@ -204,7 +204,11 @@ def collect_run(day, pts, pts_sha):
             recs, lm = index(st)
             tp = [r for r in recs if r.get("param") == "tp" and r.get("type", types[0]) in types]
             if len(tp) != (MEMBERS if key == "ens" else 1):
-                raise NotYet("%s %dh: %d tp records" % (key, step, len(tp)))
+                seen_ = sorted(set((r.get("type"), r.get("stream"), str(r.get("number"))) for r in recs
+                                   if r.get("param") == "tp"))
+                raise NotYet("%s %dh: %d tp records %s; tp-like params %s" % (
+                    key, step, len(tp), seen_[:3] + ["..."] + seen_[-2:] if len(seen_) > 5 else seen_,
+                    sorted(set(r.get("param") for r in recs if "tp" in str(r.get("param"))))))
             lms = [lm]
             seen = set()
             for r, gid in fields(st, tp, lms):
