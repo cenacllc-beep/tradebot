@@ -1,68 +1,53 @@
 # Backup AI status
 
-Generated 2026-12-08 19:44 La Paz (2026-12-08T23:44:09Z UTC). Reads GitHub only; the PC is not reachable from here.
+Generated 2026-12-08 23:21 La Paz (2026-12-09T03:21:48Z UTC). Reads GitHub only; the PC is not reachable from here.
 
-Problems: 3
-- plan19.yml: no run for 5.3 h (schedule allows 3.0 h)
-- plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/47938672380)
-- research/data/plan19 last committed 5.3 h ago (limit 3 h)
+Problems: 2
+- plan23.yml: no run for 7.0 h (schedule allows 3.0 h)
+- plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/48164655475)
 
 | Workflow | State | Age (h) | Limit (h) |
 |---|---|---|---|
 | backup-ai.yml | running | 0.0 | 6.0 |
-| live20.yml | running | 0.3 | 3.0 |
-| plan10.yml | manual-only | 598.0 | - |
-| plan11.yml | manual-only | 153.9 | - |
-| plan15.yml | manual-only | 478.0 | - |
-| plan16.yml | manual-only | 468.4 | - |
-| plan17.yml | manual-only | 468.4 | - |
-| plan18.yml | manual-only | 448.7 | - |
-| plan19.yml | stale | 10.6 | 3.0 |
-| plan20.yml | manual-only | 146.6 | - |
-| plan21.yml | ok | 6.8 | 30.0 |
-| plan22.yml | manual-only | 147.8 | - |
-| plan23.yml | running | 3.4 | 3.0 |
-| plan24.yml | failed | 2.3 | 30.0 |
+| live20.yml | running | 2.7 | 3.0 |
+| plan10.yml | manual-only | 601.6 | - |
+| plan11.yml | manual-only | 157.5 | - |
+| plan15.yml | manual-only | 481.6 | - |
+| plan16.yml | manual-only | 472.1 | - |
+| plan17.yml | manual-only | 472.0 | - |
+| plan18.yml | manual-only | 452.4 | - |
+| plan19.yml | running | 2.7 | 3.0 |
+| plan20.yml | manual-only | 150.2 | - |
+| plan21.yml | ok | 10.4 | 30.0 |
+| plan22.yml | manual-only | 151.4 | - |
+| plan23.yml | stale | 7.0 | 3.0 |
+| plan24.yml | failed | 6.0 | 30.0 |
 | plan5-lip.yml | disabled | - | - |
-| probe18.yml | manual-only | 479.1 | - |
-| probe19.yml | manual-only | 309.6 | - |
-| probe22.yml | manual-only | 153.9 | - |
-| tradebot-scan.yml | ok | 8.0 | 26.5 |
-| tradebot-settle.yml | ok | 17.5 | 26.0 |
-| trial-scan-backstop.yml | ok | 8.3 | 27.0 |
+| probe18.yml | manual-only | 482.8 | - |
+| probe19.yml | manual-only | 313.2 | - |
+| probe22.yml | manual-only | 157.6 | - |
+| tradebot-scan.yml | ok | 11.7 | 26.5 |
+| tradebot-settle.yml | ok | 21.1 | 26.0 |
+| trial-scan-backstop.yml | ok | 11.9 | 27.0 |
 
 | Data | State | Newest commit | Age (h) | Limit (h) |
 |---|---|---|---|---|
-| research/data/live20 | ok | 2026-12-08T23:22:08Z | 0.4 | 6 |
-| research/data/plan19 | stale | 2026-12-08T18:25:20Z | 5.3 | 3 |
-| research/data/plan20 | info | 2026-12-02T17:07:15Z | 150.6 | - |
-| research/results | info | 2026-12-03T14:59:39Z | 128.7 | - |
-| trial | ok | 2026-12-08T06:15:58Z | 17.5 | 30 |
+| research/data/live20 | ok | 2026-12-09T03:21:21Z | 0.0 | 6 |
+| research/data/plan19 | ok | 2026-12-09T03:05:23Z | 0.3 | 3 |
+| research/data/plan20 | info | 2026-12-02T17:07:15Z | 154.2 | - |
+| research/results | info | 2026-12-03T14:59:39Z | 132.4 | - |
+| trial | ok | 2026-12-08T06:15:58Z | 21.1 | 30 |
 
 ## Report (model: nvidia/nemotron-3-ultra-550b-a55b; advice only)
 
-**Status Report — GitHub Actions Problems**
+**Status Report**
 
----
+**1. plan23.yml — stale (no run for 7 h, schedule expects ≤3 h)**  
+*Likely cause*: The scheduled trigger didn’t fire — common reasons are a paused workflow, a concurrency limit blocking new runs, or the GitHub Actions scheduler being delayed.  
+*Next step*: Open the workflow in the Actions tab, check “Run workflow” → “Run workflow” manually once. If it runs, the schedule is intact; if not, verify the workflow file isn’t disabled and that no `concurrency` group is starving it.
 
-### 1. `plan19.yml` — stale (no run for 5.3 h, schedule allows 3 h)
-**Likely cause:** The scheduled trigger (cron) didn’t fire, or the workflow was disabled/unscheduled. Since the data commit (`research/data/plan19`) is also 5.3 h old, the workflow simply hasn’t executed.  
-**Next step:** Check the workflow file’s `on.schedule` cron expression and verify the workflow is enabled in the Actions tab. If the cron looks correct, manually trigger a run to confirm it works.
+**2. plan24.yml — failed (latest run error)**  
+*Likely cause*: The `actions/upload-artifact` step received a path containing `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`), which GitHub now rejects. The step fails, so the job ends with an error even though the later git commit/push succeeds.  
+*Next step*: In the workflow file, change the artifact `path` to an absolute path without `..` (e.g., `${{ github.workspace }}/../plan24_store` or a path fully inside `${{ github.workspace }}`). Re-run the workflow to confirm the upload succeeds.
 
----
-
-### 2. `plan24.yml` — failed (latest run)
-**Likely cause:** Two issues in the log:
-- **Artifact upload failed:** `actions/upload-artifact` rejected the path `/home/runner/work/tradebot/tradebot/../plan24_store` because `..` is not allowed.
-- **Git push initially rejected** (remote had new commits), but the rebase/push retry succeeded. The job still failed because the upload step errored first.  
-**Next step:** Fix the artifact path — use an absolute path or a path relative to the workspace root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` won’t work; write the store inside the workspace or use `actions/upload-artifact@v4` with a valid relative path). Re-run the workflow after the fix.
-
----
-
-### 3. `research/data/plan19` — stale (last commit 5.3 h ago, limit 3 h)
-**Likely cause:** Direct consequence of `plan19.yml` not running. The data commit is produced by that workflow.  
-**Next step:** Resolving problem #1 will automatically refresh this data. No separate action needed.
-
----
-
-**Note:** I cannot see your local PC. If `plan19.yml`’s cron is correct and the workflow is enabled but still doesn’t run, the issue could be GitHub’s scheduler (rare) or a repository-level Actions permission setting — check the Actions “General” settings page.
+*Note*: I cannot see your local PC; if plan23’s schedule relies on a self-hosted runner that’s offline, that would also explain the stall.
