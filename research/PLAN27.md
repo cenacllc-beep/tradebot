@@ -74,7 +74,7 @@ window where that edge is at least the fee per contract at that ask plus 2 cents
 3 tools x 3 rules x 2 assets = **18 tests, one family**. For each: the mean profit per contract over its trades, its
 standard error clustered by UTC day, t with days - 1 degrees of freedom, one-sided p. Holm over the 18 at a family-wise
 2.5%. A test passes only if all of these hold at its Holm level: the t test; a bootstrap of 2-day blocks of consecutive
-UTC days (not circular; 50,000 draws, seed 27), its quantile above zero; PLAN20's exact Poisson-binomial bound with
+UTC days (overlapping moving blocks, not circular; 50,000 draws, seed 27), its quantile above zero; PLAN20's exact Poisson-binomial bound with
 each trade's break-even chance (P + fee; necessary only, since it treats trades as independent within a day); the mean
 above zero with the best day left out; and **the matched-price placebo:** each trade is replaced by a random window-side
 of the same 5-cent price band (at minute k + 1, same day when that day has one, else any day), 20,000 draws, seed 127;

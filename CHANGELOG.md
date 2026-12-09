@@ -2942,3 +2942,20 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   orders. CLAUDE.md section 3a updated.
 - Code review: no blocker; tests tightened (3c/4c boundaries, a NO-side drift case, exactly one order sent in the
   mirror test). Not yet on the PC: this chat was not linked to it; it reaches the PC at the next deploy.
+
+## 2026-12-09 (midday, La Paz) - PLAN27: AI forecasters on the 15-minute BTC/ETH markets, follow and bet against (frozen)
+- After the user's "test all available tools ... identify patterns where we have to go against the predictions" and his
+  approval of the forecasters (09:20). research/PLAN27.md and research/plan27.py: TimesFM 2.5, Chronos-2 and Kronos-small
+  (pinned revisions and packages from PROBE27) forecast P(close at minute 15 >= S0) at minute 5 of every KXBTC15M and
+  KXETH15M window of Sep-Oct 2026 (PLAN15's day files; Coinbase candles in memory only). Rules F (follow), A (against)
+  and AL (against the long shot); 18 tests, Holm at 2.5%, each must also beat a matched-price placebo, a block bootstrap,
+  a Poisson-binomial bound and the best day left out. Accuracy against Kalshi's mid reported with intervals.
+- Statistics review: two blockers fixed (no signal when S0 is outside the tool's quantiles; the matched-price placebo
+  and disclosure of the already-seen tables), plus Kronos seeds, gaps and incomplete runs defined, 50,000 bootstrap
+  draws, intervals and baselines reported; re-review fixes (bootstrap draws line, untestable p = 1, placebo notation).
+- Code review: one blocker fixed (Kronos now gets volume from an in-memory copy of PLAN15's Coinbase reader); fixed:
+  minute 5's own quote, unsettled windows never trade, the full accuracy report, the save job refusing committed paths
+  and links, only .json packed, Kronos's 260-minute budget, indirect packages pinned to PROBE27's freeze, causes of
+  "not testable" shown, an end-to-end score test. Re-review: CONFIRMED. Third-party code runs only in a read-only job.
+- Frozen: research/PLAN27.md SHA-256 91713ab0127d122751d7488415eb9ff7a5dc36b3e42781e048fa01a283c1a7fd; research/plan27.py SHA-256 f548ff6582ec943bf483d04040ceab3a22905737d611c3762e4fa4f7f156acc7.
+- Expected: no edge shown. Kronos needs about 80 runner-hours (about 20 runs); TimesFM and Chronos about an hour each.

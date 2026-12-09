@@ -107,6 +107,26 @@ def kronos_prob(m, s0, sigma):
 
 
 # ---------- context (section 1-2; candles in memory only) ----------
+def fetch_spot_v(asset, start_end, stop_end):
+    """As PLAN15's fetch_spot, keeping the volume: {end of minute: [open, high, low, close, volume]}, in memory only."""
+    out = {}
+    s = int(start_end) - 60
+    last_start = int(stop_end) - 60
+    while s <= last_start:
+        e = min(s + (P15.COINBASE_MAX - 3) * 60, last_start)
+        rows = P15.http_coinbase("/products/%s/candles" % P15.SPOT[asset], dict(
+            granularity=60, start=datetime.fromtimestamp(s - 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            end=datetime.fromtimestamp(e + 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))
+        if not isinstance(rows, list):
+            raise RuntimeError("Coinbase answered without a candle list")
+        for row in rows:
+            if isinstance(row, list) and len(row) >= 6 and s <= int(row[0]) <= e:
+                t, v = P15.coinbase_ohlc(row)
+                out[t] = v + [float(row[5])]
+        s = e + 60
+    return out
+
+
 def contexts(asset, windows, spot):
     """{ticker: (closes, ohlc rows, s0, sigma)} for windows with all 512 one-minute candles ending at minute k."""
     out, short = {}, 0
@@ -169,7 +189,7 @@ class Forecaster(object):
                 e = end_ts[t]
                 x_ts = pd.Series(pd.to_datetime([e - 60 * (CTX - 1 - i) for i in range(CTX)], unit="s", utc=True))
                 y_ts = pd.Series(pd.to_datetime([e + 60 * (i + 1) for i in range(H)], unit="s", utc=True))
-                df = pd.DataFrame(rows, columns=["open", "high", "low", "close"])
+                df = pd.DataFrame(rows, columns=["open", "high", "low", "close", "volume"])
                 seed_window(t)   # the same p on a rerun (section 2)
                 pr = self.m.predict(df=df, x_timestamp=x_ts, y_timestamp=y_ts, pred_len=H, T=1.0, top_p=0.9,
                                     sample_count=KRONOS_SAMPLES, verbose=False)
@@ -213,7 +233,7 @@ def forecast(tool, budget_minutes=None, root=ROOT, log=print):
                 continue
             lo = min(int(w["open"]) for w in ws) + 60 * K - 60 * (CTX - 1)
             hi = max(int(w["open"]) for w in ws) + 60 * K
-            spot = P15.fetch_spot(asset, lo, hi)   # in memory only (PLAN15 section 2)
+            spot = fetch_spot_v(asset, lo, hi)   # in memory only (PLAN15 section 2)
             items, short = contexts(asset, ws, spot)
             fc = fc or Forecaster(tool)
             ps = fc.probs(items, {w["ticker"]: int(w["open"]) + 60 * K for w in ws})
@@ -226,6 +246,12 @@ def forecast(tool, budget_minutes=None, root=ROOT, log=print):
 
 
 # ---------- rules and the statistic (sections 3-4) ----------
+def quote_k(w):
+    """(yes bid, yes ask) of the candle ending at minute k exactly (no carry-forward), or None."""
+    c = (w.get("c") or {}).get(str(K))
+    return (c[0], c[1]) if c else None
+
+
 def signal(p, q, mult):
     """(follow side, follow ask, edge) at minute k when the follow side's edge >= fee + 2c; else None."""
     if p is None or q is None or q[0] is None or q[1] is None or not (0 < q[0] < q[1] < 1):
@@ -248,7 +274,9 @@ def fill_price(w, side):
 
 def trades_for(w, p, mult):
     """{rule: trade row} for one window (section 3)."""
-    s = signal(p, P15.quote(w, K), mult)
+    if w.get("result") not in ("yes", "no"):
+        return {}
+    s = signal(p, quote_k(w), mult)
     if s is None:
         return {}
     side, ask, _ = s
@@ -363,7 +391,7 @@ def verdicts(tests, days):
         level = FAMILY / (len(order) - i)
         s, rows = tests[k], tests[k]["_rows"]
         if s["trades"] < MIN_TRADES or s["days"] < MIN_DAYS:
-            out[k] = "not testable (fewer than %d trades or %d days)" % (MIN_TRADES, MIN_DAYS)
+            out[k] = "not testable (%s)" % (s.get("not_testable") or "fewer than %d trades or %d days" % (MIN_TRADES, MIN_DAYS))
             still = False
             continue
         lo = boot_lower(rows, level, days)
@@ -375,6 +403,31 @@ def verdicts(tests, days):
               and pb <= level and nb is not None and nb > 0 and pl is not None and pl <= level)
         out[k] = "edge shown" if ok else "no edge shown"
         still = still and ok
+    return out
+
+
+def accuracy(points):
+    """points [(day, p, mid, y)]: Brier and log-loss differences (tool minus mid), each as a mean of day means with a
+    clustered 95% interval, and calibration by tenth of p (section 4; descriptive)."""
+    if not points:
+        return dict(windows=0)
+    cl = lambda v: min(1 - 1e-3, max(1e-3, v))   # noqa: E731
+    out = dict(windows=len(points))
+    for name, f in (("brier", lambda p, y: (p - y) ** 2), ("log_loss", lambda p, y: -math.log(cl(p) if y else 1 - cl(p)))):
+        by = {}
+        for d, p, mid, y in points:
+            by.setdefault(d, []).append(f(p, y) - f(mid, y))
+        dm = [sum(v) / len(v) for v in by.values()]
+        m = sum(dm) / len(dm)
+        se = (sum((x - m) ** 2 for x in dm) / (len(dm) - 1)) ** 0.5 / len(dm) ** 0.5 if len(dm) > 1 else None
+        q = P15.P7.t_quantile(0.025, len(dm) - 1) if len(dm) > 1 else None
+        out[name + "_tool_minus_mid"] = round(m, 6)
+        out[name + "_ci95"] = [round(m - q * se, 6), round(m + q * se, 6)] if se else None
+    cal = {}
+    for d, p, mid, y in points:
+        cal.setdefault(min(9, int(p * 10)), []).append((p, y))
+    out["calibration"] = {str(b / 10.0): dict(n=len(v), mean_p=round(sum(a for a, _ in v) / len(v), 4),
+                                              observed=round(sum(b_ for _, b_ in v) / len(v), 4)) for b, v in sorted(cal.items())}
     return out
 
 
@@ -410,6 +463,13 @@ def score(root=ROOT):
                     base.append(dict(day=str(d), profit=(y if sd == "yes" else 1 - y) - price - P15.fee(price, mult),
                                      win=(y if sd == "yes" else 1 - y)))
         notes[asset]["baseline_over_75c"] = test_stats(base)
+        rw = []   # PLAN15's random walk, the reference row (section 4)
+        for d, w, mult in ws:
+            mid, s5, sig = P15.mid_of(quote_k(w)), P15.spot_close(w, K), (w.get("spot") or {}).get("sigma")
+            s0 = P15.reference(w, True)
+            if mid is not None and s5 and s0 and sig and w.get("result") in ("yes", "no"):
+                rw.append((str(d), P15.rw_prob(s5, s0, sig, K), mid, 1.0 if w["result"] == "yes" else 0.0))
+        notes[asset]["random_walk_accuracy"] = accuracy(rw)
         for tool in TOOLS:
             ps, inside, missing, short, outside = {}, {}, 0, 0, 0
             for d in P15.days_of(*PERIOD):
@@ -421,24 +481,25 @@ def score(root=ROOT):
                 inside.update(f.get("inside") or {})
                 short += int(f.get("short") or 0)
             rows = {r: [] for r in RULES}
-            bsum, n = 0.0, 0
+            points, signals = [], 0
             for d, w, mult in ws:
                 p = ps.get(w["ticker"])
                 if p is None or missing:
                     continue
-                q = P15.quote(w, K)
+                q = quote_k(w)
                 mid = P15.mid_of(q)
                 if mid is not None and w.get("result") in ("yes", "no"):
-                    y = 1.0 if w["result"] == "yes" else 0.0
-                    bsum += (p - y) ** 2 - (mid - y) ** 2
-                    n += 1
+                    points.append((str(d), p, mid, 1.0 if w["result"] == "yes" else 0.0))
                 if not inside.get(w["ticker"], True):
                     outside += 1
                     continue   # S0 beyond the outermost quantiles: no signal (section 2)
+                if w.get("result") in ("yes", "no") and signal(p, quote_k(w), mult):
+                    signals += 1
                 for rule, tr in trades_for(w, p, mult).items():
                     rows[rule].append(dict(tr, day=str(d)))
-            acc["%s %s" % (tool, asset)] = dict(windows=n, brier_tool_minus_mid=round(bsum / n, 6) if n else None,
-                                                days_missing=missing, short_context=short, s0_outside_quantiles=outside)
+            acc["%s %s" % (tool, asset)] = dict(accuracy(points), days_missing=missing, short_context=short,
+                                                s0_outside_quantiles=outside, signals=signals,
+                                                trades={r: len(rows[r]) for r in RULES})
             for rule in RULES:
                 st = test_stats(rows[rule])
                 if rate < AGREE_MIN:
@@ -467,7 +528,12 @@ def markdown(res):
         out.append("| %s | %s | %d | %d | %s | %s | %s | %s | %d |" % (k, res["verdicts"][k], s["trades"], s["won"], f(s["mean"]),
                                                                     f(s["se"], "%.4f"), f(s["t"], "%.2f"), f(s["p"], "%.4f"), s["days"]))
     out += ["", "Accuracy against Kalshi's mid at minute 5 (Brier, tool minus mid; below zero = the tool predicted better):", ""]
-    out += ["- %s: %s over %d windows" % (k, v["brier_tool_minus_mid"], v["windows"]) for k, v in sorted(res["accuracy"].items())]
+    out += ["- %s: Brier %s (95%% %s), log loss %s (95%% %s), %d windows, %s signals" % (
+        k, v.get("brier_tool_minus_mid"), v.get("brier_ci95"), v.get("log_loss_tool_minus_mid"), v.get("log_loss_ci95"),
+        v.get("windows", 0), v.get("signals")) for k, v in sorted(res["accuracy"].items())]
+    out += ["- random walk %s: Brier %s (95%% %s)" % (a, (n.get("random_walk_accuracy") or {}).get("brier_tool_minus_mid"),
+                                                     (n.get("random_walk_accuracy") or {}).get("brier_ci95"))
+            for a, n in sorted(res["assets"].items())]
     return "\n".join(out) + "\n"
 
 

@@ -70,6 +70,47 @@ del spot[60 * (1500 + 5 - 100)]
 items, short = Q.contexts("BTC", ws, spot)
 assert set(items) == {"T1"} and short == 1 and len(items["T1"][0]) == Q.CTX and items["T1"][0][-1] == spot[60 * 1005][3]
 
+# an unsettled window never trades; the quote is minute 5's own candle (no carry-forward)
+assert Q.trades_for(win([0.50, 0.52, 1.0], [0.49, 0.51, 1.0], None), 0.80, 1.0) == {}
+assert Q.quote_k(dict(c={"4": [0.5, 0.52, 1]})) is None
+
+# score end to end on two made-up days (PLAN15 day files and forecasts in a temp folder)
+import gzip
+D = os.path.join(OUT, "e2e")
+Q.PERIOD = (date(2026, 9, 1), date(2026, 9, 2))
+P15.day_path = lambda asset, d: os.path.join(D, "days", asset, "%s.json.gz" % d.isoformat())
+Q.FC = os.path.join(D, "fc")
+Q.RESULTS = os.path.join(D, "results")
+Q.identity_problems = lambda root=None, path=None: []
+for asset in Q.ASSETS:
+    for i, d in enumerate(P15.days_of(*Q.PERIOD)):
+        wins_, ps, ins_ = [], {}, {}
+        for j in range(20):
+            t = "%s-%s-%02d" % (asset, d, j)
+            res_ = "yes" if j % 3 else "no"
+            wins_.append(dict(ticker=t, open=1000 * j, strike=100.0, result=res_ if j != 19 else None,
+                              c={"5": [0.50, 0.52, 1.0], "6": [0.49, 0.51, 1.0]},
+                              spot=dict(sigma=0.001, complete=True, m={"0": [100, 100, 100, 100], "5": [100, 100, 100, 100.1],
+                                                                       "15": [100, 101, 99, 100.5 if res_ == "yes" else 99.5]})))
+            ps[t], ins_[t] = (0.9 if j % 2 else 0.1), j != 7
+        os.makedirs(os.path.dirname(P15.day_path(asset, d)), exist_ok=True)
+        with gzip.open(P15.day_path(asset, d), "wt") as fh:
+            json.dump(dict(asset=asset, day=str(d), windows=wins_, complete=True, fee_multiplier=1.0), fh)
+        for tool in Q.TOOLS:
+            if tool == "kronos" and i == 1:
+                continue   # Kronos incomplete: its tests are not testable
+            fp = Q.fc_path(tool, asset, d)
+            os.makedirs(os.path.dirname(fp), exist_ok=True)
+            json.dump(dict(p=ps, inside=ins_, short=0), open(fp, "w"))
+res, msg = Q.score()
+assert res is not None, msg
+assert all(v.startswith("not testable") for k, v in res["verdicts"].items()), res["verdicts"]   # 2 days: under the floors
+assert "forecast days missing" in res["verdicts"]["kronos F BTC"]
+a = res["accuracy"]["timesfm BTC"]
+assert a["s0_outside_quantiles"] == 2 and a["windows"] == 38 and "calibration" in a and a["trades"]["F"] > 0
+assert "random_walk_accuracy" in res["assets"]["BTC"]
+assert Q.score()[0] is None   # scored once
+
 # research only: no orders, no paper.db/live.db, no raw candles written
 src = open(os.path.join(WORK, "research", "plan27.py"), encoding="utf-8").read()
 for bad in ("import live", "sqlite3", "/portfolio", "POST"):

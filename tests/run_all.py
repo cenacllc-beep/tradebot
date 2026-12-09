@@ -59,6 +59,7 @@ TESTS=[("test_fix.py",[],"daily loss stop, migration, clear margin, single-look 
        ("test_attribution.py",[],"win/loss attribution: Brier decomposition, luck vs skill vs fees, read-only"),
        ("test_real_view.py",[],"dashboard real-money section: same numbers as live.py, markers, read-only"),
        ("test_account_alerts.py",[],"trades not made by the bot: 7-day net (yes/no/scalar/void, mixed), alert level, PC toast, escaping"),
+       ("test_plan27.py",[],"PLAN27: AI forecasters on 15-minute BTC/ETH, follow and bet against; placebo, Holm, scored once"),
        ("test_plan26.py",[],"PLAN26: limit orders on 15-minute markets (model long shots, favorites); past data, scored once"),
        ("test_plan25.py",[],"PLAN25: flip the bot's cheap bets or buy strong favorites, $1 paper bets; looks once, never an order"),
        ("test_nudge.py",[],"watchdog: starts the backup AI or PLAN23 only when GitHub skipped them; never cancels or merges"),
