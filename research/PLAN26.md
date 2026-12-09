@@ -28,8 +28,10 @@ live.db, never calls an order endpoint. Not financial advice.
   (shown by attribution.py and the dashboard), so Nov 26 on is left out.
 - **Per market:** result, open and close, and the one-minute candles exactly as PLAN20 section 1 and parse_candles
   record them (yes bid and ask closes, highs and lows, last price, volume, open interest), candles m = 1..14.
-- Counts and a format check (PLAN20's) before any result is used; each series' fee type is recorded at download and
-  the series left out (any fee type other than "quadratic") are counted.
+- Counts and a format check before any result is used (markets per series-day, candle errors, crossed quotes, markets
+  closing outside their day or the period, listings skipped); a market outside its day or the period, or without a
+  yes/no result, stops the score. Fee types come from PLAN20's frozen series table (Nov 26); series of any fee type
+  other than "quadratic" are left out and counted.
 
 ## 2. Orders (fixed now)
 For a side (YES, or NO priced as 1 minus the YES leg, PLAN20 section 2) in decision candle m (m = 1..13, the candle must
@@ -60,10 +62,13 @@ smaller at 1.25%, the other at 2.5% only if the first passes). An arm passes onl
 3. PLAN20's exact Poisson-binomial bound on the number of wins, each bet's null chance set to break-even (q), at its
    Holm level (necessary only: it treats bets as independent);
 4. the mean stays above zero with the best day left out.
-Floors: at least 300 fills on at least 20 days, else "not testable".
+Floors: at least 300 fills on at least 20 days, else "not testable". An arm that is not testable stops Holm there: if it
+ranks first, the other arm is not passed either (conservative). The bootstrap's blocks run over every calendar day of
+the period (a day without fills adds nothing), and its quantile at level a is the ceil(a x 10,000)-th smallest mean.
 Reported next to it, never a verdict: profit per placed order (unfilled as 0); the number of windows where L and F
-bought opposite sides of the same market; fill rate; win rate against average price; by group, by minutes left and by price
-band; the same rule bought at the ask with the taker fee (PLAN20 section 2), to show what the limit order changed.
+placed, and filled, opposite sides of the same market; fill rate; win rate against average price; by group, by minutes left and by price
+band; the same rule bought at the ask of candle m + 1 with the taker fee (PLAN20 section 2), to show what the limit order
+changed. Every order is saved (research/results/plan26_orders.json.gz) so the score can be checked.
 
 ## 4. What a result can lead to
 - **Pass:** a forward paper test on new markets with these exact rules, written and frozen before it starts. Real money
@@ -86,4 +91,6 @@ An independent review (agents/statistician.md) found one blocker, fixed: markets
 live20's paper bets, so the period ends Nov 25. Also applied: the selection disclosed (section 0); the unit made
 profit per dollar staked; the Poisson-binomial and best-day-left-out conditions; the fill rule pinned (NO side, missing
 candles, volume above zero, with the no-volume version as a sensitivity check); the t degrees of freedom and the block
-bootstrap pinned; profit per placed order and the L/F overlap reported; fee types recorded.
+bootstrap pinned; profit per placed order and the L/F overlap reported; fee types recorded. After the code review
+(same morning, before the freeze): the format check spelled out; fee types from PLAN20's frozen table; blocks over
+every period day; the taker comparison at candle m + 1; orders saved; Holm with an untestable arm stated.

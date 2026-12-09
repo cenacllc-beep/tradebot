@@ -1,0 +1,96 @@
+# PLAN26 (research only, research/PLAN26.md): resting limit orders on Kalshi's 15-minute markets (crypto other than
+# BTC/ETH, metals, energy, fx) closing 2026-11-01 to 2026-11-25 La Paz. Arm L: PLAN20's frozen model's long shots;
+# arm F: the favorite at 90-97c. Started by hand only (workflow_dispatch), one stage per run. Public data only: Kalshi's
+# public API (read-only GETs; already approved). It never places, changes or cancels an order, never touches trial/,
+# paper.db or live.db, never reads a market outside the period, installs nothing, and commits only
+# research/results/plan26* and research/data/plan26/ (it refuses anything else; research/data/ is git-ignored, so the
+# day files are added with -f). freeze runs once; download and score refuse until the identity record is committed and
+# unchanged; score refuses if a result was ever committed (scored once).
+name: PLAN26 limit orders, 15-minute markets (research)
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "freeze (once) | download | score (once) | status"
+        required: true
+        type: choice
+        options: [status, freeze, download, score]
+      max_days:
+        description: "download only: at most this many series-days in this run (empty = no limit)"
+        required: false
+        default: ""
+concurrency:
+  group: tradebot-plan26
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          ref: main
+          fetch-depth: 0   # full history: the once-only guards look for any earlier commit of a file
+          filter: blob:none
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Refuse a second freeze
+        if: inputs.stage == 'freeze'
+        run: |
+          if git log --oneline -- research/results/plan26_identity.json | grep -q .; then
+            echo "already frozen: research/results/plan26_identity.json was committed once"; exit 1
+          fi
+      - name: Refuse later stages unless the identity record is committed and unchanged
+        if: inputs.stage == 'download' || inputs.stage == 'score'
+        run: |
+          f=research/results/plan26_identity.json
+          git ls-files --error-unmatch "$f" >/dev/null 2>&1 || { echo "$f is not committed: run freeze first"; exit 1; }
+          git diff --quiet HEAD -- "$f" || { echo "$f differs from the commit: stopping"; exit 1; }
+      - name: Refuse a second score
+        if: inputs.stage == 'score'
+        run: |
+          for f in research/results/plan26_result.json research/results/plan26_result.md; do
+            if git log --oneline -- "$f" | grep -q .; then echo "$f was committed once: the plan is scored once"; exit 1; fi
+          done
+      - name: Run the stage
+        env:
+          TZ: UTC
+          PYTHONIOENCODING: utf-8
+          STAGE: ${{ inputs.stage }}
+          MAX_DAYS: ${{ inputs.max_days }}
+        run: |
+          extra=""
+          if [ -n "$MAX_DAYS" ]; then
+            case "$MAX_DAYS" in (*[!0-9]*) echo "max_days must be a whole number"; exit 1;; esac
+            extra="--max-days $MAX_DAYS"
+          fi
+          case "$STAGE" in
+            download) python research/plan26.py download --budget-minutes 300 $extra ;;
+            freeze|score|status) python research/plan26.py "$STAGE" ;;
+            *) echo "unknown stage $STAGE"; exit 1 ;;
+          esac
+      - name: Save research/results/plan26* and research/data/plan26/ in the repository (and nothing else)
+        if: always() && inputs.stage != 'status'
+        run: |
+          others=$(git status --porcelain --untracked-files=all | grep -v -E '^.. "?research/(results/plan26|data/plan26/)' || true)
+          if [ -n "$others" ]; then echo "refusing to commit: files outside research/results/plan26* and research/data/plan26/ changed:"; echo "$others"; exit 1; fi
+          big=$(find research/results research/data -path 'research/results/plan26*' -type f -size +50M -o -path 'research/data/plan26/*' -type f -size +50M)
+          if [ -n "$big" ]; then echo "refusing to commit files over 50 MB:"; echo "$big"; exit 1; fi
+          find research/results research/data -path 'research/results/plan26*' -name '*.tmp' -type f -delete -o -path 'research/data/plan26/*' -name '*.tmp' -type f -delete
+          git config user.name "tradebot-runner"
+          git config user.email "tradebot-runner@users.noreply.github.com"
+          git add -A -- 'research/results/plan26*'
+          if [ -d research/data/plan26 ]; then git add -A -f -- research/data/plan26; fi
+          git diff --cached --name-only | grep -v -E '^research/(results/plan26|data/plan26/)' && { echo "refusing: staged files outside research/results/plan26* and research/data/plan26/"; exit 1; }
+          git commit -m "PLAN26 $STAGE $(date -u +%FT%H:%MZ)" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5 6; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 10))
+            git pull --rebase origin main || { git rebase --abort 2>/dev/null || true; }
+          done
+          exit 1
+        env:
+          STAGE: ${{ inputs.stage }}

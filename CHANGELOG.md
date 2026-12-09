@@ -2892,3 +2892,22 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   (plan25.py a549eda2..., PLAN25.md 66de746e...). Its off-folder copy is made by the PC's next settle (keep_offsite).
 - Real money: from tonight's 8:55 PM scan, live.py buys strong favorites (LIVE_STRATEGY "favorites"). The dashboard
   refreshes at the 2:51 PM settle. backups\p25check (a scratch copy used for the past-data check) is left in place.
+
+## 2026-12-09 (morning, La Paz) - PLAN26: limit orders on the 15-minute markets (past data, scored once; frozen)
+- User: "Please do", to the test offered in so many words (the model's best long-shot picks and the favorite side,
+  both entered with limit orders, past data, scored once). research/PLAN26.md and research/plan26.py: arms L (PLAN20's
+  frozen model's long shots, ask 1-10c, p >= q + 1c) and F (the favorite, ask 90-97c); a resting buy at bid + 1c (or
+  joining the bid), filled only when a later candle with volume shows the ask at q (through it when joined); no fee
+  (quadratic series); r = profit per dollar staked; Holm over L and F with a 2-day block bootstrap, a Poisson-binomial
+  bound and the best day left out; floors 300 fills on 20 days. Markets closing Nov 1-25 La Paz in crypto (not
+  BTC/ETH), metals, energy and fx (42 series). Read-only GETs on Kalshi's public API; never an order.
+- Statistics review: one blocker fixed (Nov 26 on had been seen by live20's paper bets: the period ends Nov 25); fixed:
+  the selection disclosed, the unit, the extra conditions, the fill rule and bootstrap pinned, overlap and fee types
+  reported, the expected-result wording. READY TO FREEZE.
+- Code review: no blocker; fixed: a format check before the score, price-band and minutes-left tables, blocks over
+  every period day and the ceil quantile, the identity extended to plan7.py and tbcommon, the taker comparison at
+  candle m + 1 with 0 < bid < ask, overlap for fills, orders saved, Holm with an untestable arm stated, more tests.
+  Re-review: CONFIRMED.
+- Frozen: research/PLAN26.md SHA-256 3f43a8e2e354cbf75f39dbfeb727d91ed04181e45faa8895bfe3a97c86b6a751; research/plan26.py SHA-256 b8452c7ae7cff9688439692e092d1b14ba90167787cbb2126096954f6a218678. The identity record is written by the
+  workflow's freeze stage (cloud/workflows/plan26.yml, copied to .github/workflows after its review).
+- Expected: no edge shown for L (it needs about 31,000 fills for +10% a dollar); F needs about 7,000 fills for +1c.
