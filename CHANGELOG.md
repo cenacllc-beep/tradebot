@@ -2879,3 +2879,16 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - tests/test_live.py: the "older than 12 hours" favorites row now sits 30 hours back. At 13 hours it fell in the same
   La Paz evening when the test ran after midnight (it took a cap slot, as the rule says), so the test failed by the clock.
   Found running the tests on the PC folder at deploy; live.py unchanged.
+
+## 2026-12-09 01:35-01:50 La Paz - r105 deployed to the PC (PLAN25 and the favorites real-money switch)
+- Backed up to backups\code_pre_r105: live.py, real_view.py, CLAUDE.md, run.bat, dashboard.py, registry.py,
+  tests\run_all.py, tests\test_live.py. Copied from the repo (hashes checked): those files (not run_all.py: the PC keeps
+  its own list, with the test_plan25 line added in place) and the new research\plan25.py, research\PLAN25.md,
+  tests\test_plan25.py.
+- Tests on the PC folder (run from the linked workspace's Python 3.10: Desktop Commander's Python 3.8 would not start,
+  "No module named 'encodings'", while the scheduled jobs ran normally): test_live and test_plan25 pass.
+- PLAN25 identity record stored 2026-12-09 ~05:45 UTC, before the first counted scan (2026-12-10 00:50 UTC):
+  research\results\plan25_identity.json SHA-256 8bfc513d8801f21a56f527bd366a8d7df96f9decc7cd7ac00ad37185e486607f
+  (plan25.py a549eda2..., PLAN25.md 66de746e...). Its off-folder copy is made by the PC's next settle (keep_offsite).
+- Real money: from tonight's 8:55 PM scan, live.py buys strong favorites (LIVE_STRATEGY "favorites"). The dashboard
+  refreshes at the 2:51 PM settle. backups\p25check (a scratch copy used for the past-data check) is left in place.
