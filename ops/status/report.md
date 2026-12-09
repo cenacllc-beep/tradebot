@@ -2,24 +2,22 @@
 
 ---
 
-### 1. `live20.yml` — stale (no run for 6.1 h, schedule expects ≤ 3 h)
-**Likely cause**  
-The scheduled trigger didn’t fire. Common reasons: GitHub Actions scheduler delay, workflow disabled/paused in the UI, or no available runners at the scheduled times.
-
-**Suggested next step**  
-Open the workflow in the Actions tab → check “Run workflow” button is enabled and the cron schedule is correct. If it looks fine, manually trigger one run to verify the pipeline works; the next scheduled run should resume automatically.
+### 1. `plan19.yml` — workflow stale (no run for 4.2 h, schedule allows 3 h)
+**Likely cause:** The scheduled trigger didn’t fire (cron mis‑fire, runner queue delay, or workflow disabled by a prior failure).  
+**Next step:** Check the workflow’s “Runs” tab for any recent queued/failed runs; if none, manually trigger a run to verify the schedule works.
 
 ---
 
-### 2. `plan24.yml` — failed (latest run)
-**Likely cause**  
-The `actions/upload-artifact` step fails with:  
-`Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.`  
-The path uses `..`, which GitHub Actions rejects. The subsequent git commit/push steps run and eventually succeed (after a rebase), but the job fails because the artifact upload step errored.
-
-**Suggested next step**  
-Edit the workflow file (`.github/workflows/plan24.yml`) and change the `path:` input for `actions/upload-artifact` to an absolute path or a path relative to the repository root (e.g., `../plan24_store` → `plan24_store` after adjusting `working-directory`, or use `${{ github.workspace }}/../plan24_store`). Re-run the workflow to confirm the upload succeeds.
+### 2. `plan24.yml` — latest run failed
+**Likely cause:** The `actions/upload-artifact` step received an invalid path (`/home/runner/work/tradebot/tradebot/../plan24_store`). GitHub Actions rejects patterns containing `..`. The subsequent git commit/push/retry succeeded, but the job failed because the artifact upload step errored.  
+**Next step:** Fix the `path` input in the upload-artifact step to use an absolute path or a path relative to the workspace root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` is still invalid — move the store inside the workspace or use a symlink).
 
 ---
 
-**Note**: Your local PC isn’t visible from here; if either workflow relies on self-hosted runners on your machine, check that the runner service is running and online.
+### 3. `research/data/plan19` — data feed stale (last commit 4.2 h ago, limit 3 h)
+**Likely cause:** The upstream job that writes to `research/data/plan19` hasn’t run or hasn’t committed (could be the same root cause as #1, or a separate data‑fetch job that’s stuck).  
+**Next step:** Inspect the workflow that updates `research/data/plan19` (likely `plan19.yml` or a dedicated data job) — re‑run it manually and confirm it commits within the 3‑hour window.
+
+---
+
+**Note:** I cannot see your local PC; if any of these workflows depend on a local runner or a manual step run from your machine, that could also explain the staleness.
