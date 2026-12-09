@@ -1,71 +1,72 @@
 # Backup AI status
 
-Generated 2026-12-09 11:18 La Paz (2026-12-09T15:18:37Z UTC). Reads GitHub only; the PC is not reachable from here.
+Generated 2026-12-09 14:47 La Paz (2026-12-09T18:47:55Z UTC). Reads GitHub only; the PC is not reachable from here.
 
-Problems: 1
+Problems: 2
+- live20.yml: no run for 6.1 h (schedule allows 3.0 h)
 - plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/48164655475)
 
 | Workflow | State | Age (h) | Limit (h) |
 |---|---|---|---|
 | backup-ai.yml | running | 0.0 | 6.0 |
-| live20.yml | running | 2.6 | 3.0 |
-| plan10.yml | manual-only | 613.5 | - |
-| plan11.yml | manual-only | 169.4 | - |
-| plan15.yml | manual-only | 493.6 | - |
-| plan16.yml | manual-only | 484.0 | - |
-| plan17.yml | manual-only | 484.0 | - |
-| plan18.yml | manual-only | 464.3 | - |
-| plan19.yml | running | 2.6 | 3.0 |
-| plan20.yml | manual-only | 162.2 | - |
-| plan21.yml | ok | 22.4 | 30.0 |
-| plan22.yml | manual-only | 163.3 | - |
-| plan23.yml | running | 0.5 | 3.0 |
-| plan24.yml | failed | 17.9 | 30.0 |
-| plan26.yml | running | 2.2 | - |
-| plan27.yml | manual-only | 1.4 | - |
-| plan28.yml | ok | 0.8 | 28.4 |
-| plan29.yml | manual-only | 1.1 | - |
+| live20.yml | stale | 6.1 | 3.0 |
+| plan10.yml | manual-only | 617.0 | - |
+| plan11.yml | manual-only | 172.9 | - |
+| plan15.yml | manual-only | 497.1 | - |
+| plan16.yml | manual-only | 487.5 | - |
+| plan17.yml | manual-only | 487.5 | - |
+| plan18.yml | manual-only | 467.8 | - |
+| plan19.yml | ok | 6.1 | 3.0 |
+| plan20.yml | manual-only | 165.7 | - |
+| plan21.yml | ok | 25.9 | 30.0 |
+| plan22.yml | manual-only | 166.8 | - |
+| plan23.yml | running | 4.0 | 3.0 |
+| plan24.yml | failed | 21.4 | 30.0 |
+| plan26.yml | manual-only | 0.2 | - |
+| plan27.yml | running | 0.2 | - |
+| plan28.yml | ok | 4.2 | 28.4 |
+| plan29.yml | manual-only | 0.1 | - |
 | plan5-lip.yml | disabled | - | - |
-| probe18.yml | manual-only | 494.7 | - |
-| probe19.yml | manual-only | 325.2 | - |
-| probe22.yml | manual-only | 169.5 | - |
-| probe27.yml | manual-only | 1.6 | - |
-| tradebot-scan.yml | ok | 2.4 | 26.5 |
-| tradebot-settle.yml | ok | 11.4 | 26.0 |
-| trial-scan-backstop.yml | ok | 2.6 | 27.0 |
+| probe18.yml | manual-only | 498.2 | - |
+| probe19.yml | manual-only | 328.7 | - |
+| probe22.yml | manual-only | 173.0 | - |
+| probe27.yml | manual-only | 5.1 | - |
+| tradebot-scan.yml | ok | 0.7 | 26.5 |
+| tradebot-settle.yml | ok | 14.8 | 26.0 |
+| trial-scan-backstop.yml | ok | 1.0 | 27.0 |
 
 | Data | State | Newest commit | Age (h) | Limit (h) |
 |---|---|---|---|---|
-| research/data/live20 | ok | 2026-12-09T15:18:20Z | 0.0 | 6 |
-| research/data/plan19 | ok | 2026-12-09T15:05:23Z | 0.2 | 3 |
-| research/data/plan20 | info | 2026-12-02T17:07:15Z | 166.2 | - |
-| research/results | info | 2026-12-09T15:02:08Z | 0.3 | - |
-| trial | ok | 2026-12-09T03:59:25Z | 11.3 | 30 |
+| research/data/live20 | ok | 2026-12-09T18:47:19Z | 0.0 | 6 |
+| research/data/plan19 | ok | 2026-12-09T18:05:23Z | 0.7 | 3 |
+| research/data/plan20 | info | 2026-12-02T17:07:15Z | 169.7 | - |
+| research/results | info | 2026-12-09T18:39:07Z | 0.1 | - |
+| trial | ok | 2026-12-09T03:59:25Z | 14.8 | 30 |
 
 ## Report (model: nvidia/nemotron-3-ultra-550b-a55b; advice only)
 
-**Status Report – plan24.yml (failed run)**
-
-**1. Artifact upload failed – invalid path**  
-*Log:* `##[error]Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.`  
-*Cause:* The `actions/upload-artifact` step uses a path containing `..`, which GitHub Actions no longer permits.  
-*Next step:* Change the `path` input to an absolute path (e.g., `${{ github.workspace }}/../plan24_store` won’t work either; use a path inside the workspace or set `working-directory` so the path is relative without `..`).
-
-**2. Git push initially rejected (concurrent update)**  
-*Log:* `! [rejected] HEAD -> main (fetch first)` then later `Successfully rebased and updated refs/heads/main.`  
-*Cause:* Another workflow or user pushed to `main` between fetch and push. The script’s retry-with-rebase logic handled it, so the commit eventually landed.  
-*Next step:* No code change needed; the retry loop works. If you want cleaner logs, consider `git push --force-with-lease` after rebase, but current behaviour is acceptable.
-
-**3. Data download incomplete**  
-*Log:* `download finished; still to fetch: {"market_days": 85, "metar_files": 68}`  
-*Cause:* The daily fetch didn’t retrieve all expected market-day and metar files (likely rate limits or transient source errors).  
-*Next step:* Re-run the workflow (it will retry missing files). If this persists, check the data-source API quotas or add a longer back-off in the fetcher.
-
-**4. Node.js 20 deprecation warning**  
-*Log:* `Node.js 20 is deprecated… forced to run on Node.js 24`  
-*Cause:* `actions/upload-artifact` pins an old Node runtime.  
-*Next step:* Upgrade the action to a newer version (e.g., `actions/upload-artifact@v4`) in the workflow file.
+**Status Report — GitHub Actions Problems**
 
 ---
 
-**Overall:** The run failed because the artifact upload step errored; the git commit/push and data fetch mostly succeeded. Fix the artifact path and upgrade the upload action, then re-run.
+### 1. `live20.yml` — stale (no run for 6.1 h, schedule expects ≤ 3 h)
+**Likely cause**  
+The scheduled trigger didn’t fire. Common reasons: GitHub Actions scheduler delay, workflow disabled/paused in the UI, or no available runners at the scheduled times.
+
+**Suggested next step**  
+Open the workflow in the Actions tab → check “Run workflow” button is enabled and the cron schedule is correct. If it looks fine, manually trigger one run to verify the pipeline works; the next scheduled run should resume automatically.
+
+---
+
+### 2. `plan24.yml` — failed (latest run)
+**Likely cause**  
+The `actions/upload-artifact` step fails with:  
+`Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.`  
+The path uses `..`, which GitHub Actions rejects. The subsequent git commit/push steps run and eventually succeed (after a rebase), but the job fails because the artifact upload step errored.
+
+**Suggested next step**  
+Edit the workflow file (`.github/workflows/plan24.yml`) and change the `path:` input for `actions/upload-artifact` to an absolute path or a path relative to the repository root (e.g., `../plan24_store` → `plan24_store` after adjusting `working-directory`, or use `${{ github.workspace }}/../plan24_store`). Re-run the workflow to confirm the upload succeeds.
+
+---
+
+**Note**: Your local PC isn’t visible from here; if either workflow relies on self-hosted runners on your machine, check that the runner service is running and online.
