@@ -3014,3 +3014,7 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   followed) made +0.8c on 305 trades (t 0.37). The September winners were chance, as the many-tries warning said.
   research/results/plan29_result.md, plan29_baseline_*. registry.py: PLAN26 and PLAN29 FAILED, PLAN27 BACKTEST,
   PLAN28 IDEA. Stopped; not re-run.
+- 2026-12-09 ~23:58Z PLAN27 workflow (operational, not a frozen file): the first Kronos run saved 4 asset-days in 310
+  minutes (about 75 minutes a day, not the 40 assumed) and the 5th day was lost to the step's time limit. Kronos now
+  starts no new day after minute 225, so each run saves about 4 days without being cut off; all 122 need about 30 runs
+  (roughly a week of back-to-back runs). TimesFM and Chronos are complete (122 of 122).

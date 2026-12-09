@@ -122,7 +122,7 @@ jobs:
           PYTHONIOENCODING: utf-8
           TZ: UTC
         run: |
-          b=280; [ "$TOOL" = kronos ] && b=260   # a Kronos day takes about 40 minutes: start none after minute 260
+          b=280; [ "$TOOL" = kronos ] && b=225   # a Kronos day takes about 75 minutes (first run, 2026-12-09): start none after minute 225
           KRONOS_DIR="$PWD/kronos_src" venv/bin/python research/plan27.py forecast --tool "$TOOL" --budget-minutes "$b"
       - name: Pack the new forecast files
         if: always()
