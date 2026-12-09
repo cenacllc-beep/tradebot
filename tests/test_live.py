@@ -742,7 +742,7 @@ fdec("KXRAIN-26DEC10-FFF",0.88,0.90,obs=False) # not forecast by v3: never
 fdec("KXRAIN-26DEC10-GGG",0.88,0.90,strategy="maker_spread.rain.v3")
 fdec("KXRAIN-26DEC10-HHH",0.88,0.90,kind="shadow_maker",scan="sm")
 fdec("KXRAIN-26DEC10-III",0.88,0.90,started_=True)
-fdec("KXRAIN-26DEC10-JJJ",0.88,0.90,ts=NOW-13*3600)   # older than the 12-hour window
+fdec("KXRAIN-26DEC10-JJJ",0.88,0.90,ts=NOW-30*3600)   # an earlier evening, older than the 12-hour window
 for x in ("KKK","LLL","MMM","NNN"): fdec("KXRAIN-26DEC10-"+x,0.89,0.90)   # 6 qualifying in all: only the first 5 by ticker
 fp.commit()
 picks=[r[2] for r in live.fav_rows(0)]

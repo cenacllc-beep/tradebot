@@ -2876,3 +2876,6 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - Code review (agents/code-reviewer.md): no blocker; fixed: the cap counted on sent orders (live.db and Kalshi's own
   list), the query reaching a week back, the 85c floor at order time, stops() in place(), stable keys, status and
   dashboard text. Re-review: CONFIRMED. Deployed to the PC with PLAN25 (r105), before the Dec 9 evening scan.
+- tests/test_live.py: the "older than 12 hours" favorites row now sits 30 hours back. At 13 hours it fell in the same
+  La Paz evening when the test ran after midnight (it took a cap slot, as the rule says), so the test failed by the clock.
+  Found running the tests on the PC folder at deploy; live.py unchanged.
