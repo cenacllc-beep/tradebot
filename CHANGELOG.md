@@ -2834,3 +2834,23 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - Already in place, nothing duplicated: limit-order test PLAN23 (samples from Dec 8, scored once from 2027-02-12);
   radar test PLAN24 (scored once from 2027-03-08); trades outside the bot alerted on the dashboard (account_alerts.py).
   No threshold, size or edge was loosened.
+
+## 2026-12-08 (evening, La Paz) - PLAN25: the user's flip strategy and the strong-favorite rule, $1 paper bets (frozen)
+- User: "Let's fully implement my strategy and your recommendations, and monitor the outcome." research/PLAN25.md and
+  research/plan25.py: B flips the v3 bot's rain bets priced under 25c (his strategy); C buys the 85-97c favorite in
+  every forecast rain market, at most 5 an evening; A (the bot as it is) for reference. $1 paper bets from market day
+  2026-12-10; futility look at 40 market days, final at 100 (about mid-March 2027); Holm over B and C. Read-only on
+  paper.db, no network call, never an order; runs in run.bat settle after PLAN9 (`research\plan25.py auto`).
+- Past data, chosen after looking (PLAN25 section 1): Oct 25 - Dec 7, A -$22.81, B +$3.85, C +$4.24; plan25.py
+  reproduces these on the PC's paper.db. Expected: B too noisy to tell at 100 days (power about 0.09); C about even
+  odds at best (about 0.56). Real money is unchanged: a pass earns a reviewed live.py proposal and the user's typed go-ahead.
+- Statistics review: no blocker; fixed: Holm-adjusted power, a futility-stopped arm takes p = 1, the full list of
+  variants looked at, first row by (ts, rowid), C ordered by market day then ticker, bootstrap SE, left-out counts and a
+  finer-rounding total reported; results only for markets the bot forecasts (v3 obs row). Kept at the user's request:
+  running totals while the test runs.
+- Code review: no blocker; fixed: the plan's bootstrap settings (3-day blocks, 10,000 draws, seed 23) passed
+  explicitly and hashed; no bootstrap under 3 days; a market with both sides in range skipped by C; C's cap counted per
+  evening; the finer fee rounding rounds up; dashboard panel "Your strategy test (PLAN25)" shows its update time and a
+  stale note; tests for 25c exactly, the backstop and the panel. Re-review: CONFIRMED.
+- Frozen: research/PLAN25.md SHA-256 66de746ef6e9a9861590ee1d3fe0b26ca305de823d09be55b79c12a8fccc8fff; research/plan25.py SHA-256 a549eda2d90eca88edd1f0b45ca2f930ae3ad2f7b46e8072fe7e4309e11bb89e. The identity record is stored by the first
+  `auto` on the PC, before 2026-12-10 00:50 UTC. Also: registry entry rain.flip_or_favorite.plan25; tests/test_plan25.py in run_all.

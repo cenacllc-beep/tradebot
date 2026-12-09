@@ -96,6 +96,9 @@ REGISTRY=[
    why="Stage 1 scored once 2026-12-02: NOT TESTABLE (DVOL covered 95.0% / 95.3% of fit windows, under the plan's 97% line); stage 2 does not run."),
  S("rain.maker_copy.plan23","plan23","maker_spread","FORWARD_TEST","research","research/PLAN23.md","2026-12-08",
    "Limit-order (maker) copies of the v3 rain paper bets vs paying the ask: order books, trades and fills sampled forward","samples from 2026-12-08, scored once from 2027-02-12"),
+ S("rain.flip_or_favorite.plan25","plan25","forecast_alpha","FORWARD_TEST","research","research/PLAN25.md","2026-12-10",
+   "$1 paper bets: B flips the v3 bot's rain bets priced under 25c (the user's strategy); C buys the 85-97c favorite in every forecast rain market, at most 5 a night; Holm over B and C",
+   "futility look at 40 market days, final at 100 (about mid-March 2027)"),
  S("rain.mrms_radar.plan24","plan24","external_leadlag","FORWARD_TEST","research","research/PLAN24.md","2026-12-03",
    "Quality-controlled NOAA MRMS radar against Kalshi's intraday rain price; daily read-only downloads","scored once from 2027-03-08"),
 ]

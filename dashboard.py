@@ -380,6 +380,31 @@ def attribution_section():
           ("<details><summary>In words</summary><ul>%s</ul></details>"%"".join(words)) if words else "",acct)
     except Exception as ex:
         return head+'<p class=note>The attribution report could not be read (%s).</p></section>'%e(str(ex))
+def plan25_section():
+    """PLAN25's running paper numbers (research/plan25.py's research/results/plan25_status.json, read-only; added 2026-12-09 at the
+    user's request to monitor his strategy). Descriptive only: the verdict comes once, at the plan's looks. Shown once the file exists."""
+    p=os.path.join(os.environ.get("TRADEBOT_RESULTS") or os.path.join(os.path.dirname(os.path.abspath(__file__)),"research","results"),"plan25_status.json")
+    if not os.path.exists(p): return ""
+    head='<section class="panel" id=plan25><h2>Your strategy test (PLAN25) <span>$1 paper bets on new markets; descriptive until its looks</span></h2>'
+    try:
+        with open(p,encoding="utf-8") as fh: S=json.load(fh)
+        A=S.get("arms") or {}; names={"A":"The bot as it is","B":"Flip the bot&#8217;s bets under 25&#162; (your strategy)","C":"Strong favorites 85&#8211;97&#162;"}
+        rows=[]
+        for k in ("A","B","C"):
+            a=A.get(k) or {}; tot=float(a.get("total") or 0)
+            rows.append([names[k],str(int(a.get("bets") or 0)),str(int(a.get("won") or 0)),(plus(tot),"pos" if tot>0.004 else ("neg" if tot<-0.004 else ""))])
+        nxt=S.get("next_look"); bad=S.get("code_changed") or []
+        try: age=(datetime.now(timezone.utc)-datetime.fromisoformat(str(S.get("updated")))).total_seconds()
+        except (TypeError,ValueError): age=None
+        stale=' <b>Not updated for over 2 days: the settle job may not have run.</b>' if (age is None or age>2*86400) else ""
+        return (head+'<p class=note>%d market days counted since Dec 10 (updated %s). %s Paper money only: nothing here places a bet. Early numbers are noise; '
+          'only the looks at 40 and 100 market days give a verdict (research/PLAN25.md).%s%s</p>%s</section>')%(
+          int(S.get("market_days") or 0),e(str(S.get("updated") or "?")[:16].replace("T"," "))+" UTC",
+          ("Next look at %d market days."%int(nxt)) if nxt else "The final look is stored.",
+          (' <b>Code changed: %s; the looks wait.</b>'%e(", ".join(map(str,bad)))) if bad else "",stale,
+          table(["Strategy","Bets","Won","Net"],rows,"No settled bets yet.",num=(1,2,3)))
+    except Exception as ex:
+        return head+'<p class=note>The PLAN25 status could not be read (%s).</p></section>'%e(str(ex))
 def live15_section(now=None):
     """PLAN15F's live paper bets on the 15-minute BTC/ETH markets (research/live15.py's own ledger, read-only;
     descriptive). Before the job's first run, a short "not started yet" note; an unreadable ledger shows a line."""
@@ -823,7 +848,7 @@ def build_page(D,live=False):
       table(["Market","Ver","Side","Contracts","Price","Fair","Cost incl. fee"],open_rows,"No open paper positions.",num=(3,4,5,6)),
       table(["Market","Ver","Side","Result","Outcome","P&amp;L"],done_rows,"No settled trades yet.",num=(5,)),
       table(["Version and type","Role","Logged","Resolved","Brier forecast","Brier market","Settled trades","P&amp;L"],ver_rows,"Nothing yet.",num=(2,3,4,5,6,7)),
-      attribution_section(),backup_ai_section())   # last on the page: placed above the verdict it pushed it below the fold, so its
+      attribution_section()+plan25_section(),backup_ai_section())   # last on the page: placed above the verdict it pushed it below the fold, so its
                              # entrance animation was still running when the tooltip check hovered it (test_ui.py)
     return ('<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'
           '<title>Tradebot Dashboard</title><style>'+CSS+(AV.ACCT_CSS if AV else "")+(RV.CSS if RV else "")+(CV.CSS if CV else "")+'</style></head><body'+(' data-live=1' if live else '')+'>'+body+'<script>'+JS+(AV.ACCT_JS if AV else "")+(RV.JS if RV else "")+'</script></body></html>')
