@@ -101,6 +101,16 @@ REGISTRY=[
    "futility look at 40 market days, final at 100 (about mid-March 2027)"),
  S("rain.mrms_radar.plan24","plan24","external_leadlag","FORWARD_TEST","research","research/PLAN24.md","2026-12-03",
    "Quality-controlled NOAA MRMS radar against Kalshi's intraday rain price; daily read-only downloads","scored once from 2027-03-08"),
+ S("crypto15.limit_orders.plan26","plan26","maker_spread","FAILED","research","research/PLAN26.md","2026-12-09",
+   "Limit orders on the non-BTC/ETH 15-minute markets, Nov 1-25: L the model's long shots 1-10c, F favorites 90-97c","2026-12-09",
+   why="Scored once 2026-12-09: NO EDGE SHOWN (L -23.9c per dollar, 4,203 fills; F -3.5c per dollar, 22,807 fills, worse than paying the ask). Filled orders were the losing ones (F: filled won 88%, unfilled 99%). Not re-run."),
+ S("crypto15.ai_forecasters.plan27","plan27","forecast_alpha","BACKTEST","research","research/PLAN27.md","2026-12-09",
+   "TimesFM, Chronos-2 and Kronos price forecasts at minute 5 of the 15-minute BTC/ETH windows, followed and bet against (Sep-Oct)","scored once when all three tools' forecasts are saved"),
+ S("crypto15.indicators.plan29","plan29","technical","FAILED","research","research/PLAN29.md","2026-12-09",
+   "Every pandas-ta indicator (259 columns), followed and bet against, on the 15-minute BTC/ETH windows: choose 10 on September, judge on October","2026-12-09",
+   why="Judged once 2026-12-09: NO EDGE SHOWN on all 10 chosen (9 of 10 lost money in October after winning in September; best +0.8c a contract, t 0.37). Not re-run."),
+ S("rain.ecmwf.plan28","plan28","forecast_alpha","IDEA","research","research/PLAN28.md","2026-12-09",
+   "ECMWF open IFS ensemble (50 members) on Kalshi's rain markets, follow and bet against; AIFS accuracy only","collecting daily; 60 market days counted after the freeze"),
 ]
 BY_ID={s["id"]:s for s in REGISTRY}
 def get(sid): return BY_ID.get(sid)

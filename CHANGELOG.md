@@ -3002,3 +3002,15 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   shown. L (model long shots): 4,203 fills, 243 won at 7.5c average, -23.9c per dollar staked (t -4.0). F (favorites
   90-97c): 22,807 fills, 20,085 won (88.1%) at 91.2c average, -3.5c per dollar (t -13.4); buying at the ask instead
   would have lost 2.5c per dollar. Limit orders filled mostly when the price was about to move against them.
+- 2026-12-09 ~19:00Z PLAN26 statistics review (fresh agent, agents/statistician.md): scored as pre-registered (frozen
+  hashes match; 42 series x 25 days, 50,928 markets; fill rule, fees, statistics and floors as written); both "no edge
+  shown" verdicts clear, not borderline. Adverse selection confirmed from the order file: F orders that filled won
+  88.1% at 91.2c, those that never filled won 99.3%; L filled won 5.8%, unfilled 12.5%. For F the limit order did
+  worse than paying the ask (-3.5c vs -2.5c per dollar; the taker figure covers all orders), for L slightly better
+  (-23.9c vs -27.9c). Warnings: the fill model ignores queue position (optimistic), past data only, non-BTC/ETH series
+  only. No corrections to the result files. Stopped; not re-run (section 11a).
+- 2026-12-09 ~19:00Z PLAN29 judged once (October 2026, the 10 candidates chosen on September): NO EDGE SHOWN on all 10.
+  Nine of ten lost money in October (from -1.5c to -3.6c a contract after the fee); the one positive (ETH doji,
+  followed) made +0.8c on 305 trades (t 0.37). The September winners were chance, as the many-tries warning said.
+  research/results/plan29_result.md, plan29_baseline_*. registry.py: PLAN26 and PLAN29 FAILED, PLAN27 BACKTEST,
+  PLAN28 IDEA. Stopped; not re-run.
