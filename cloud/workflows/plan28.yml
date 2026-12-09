@@ -1,0 +1,113 @@
+# PLAN28 collector (research only, research/PLAN28.md, research/plan28.py): once a day, fetches ECMWF's open 12z IFS
+# ensemble and AIFS single total precipitation (data.ecmwf.int, CC BY 4.0, read-only, no account, no key) at the fixed
+# grid points of v3's 35 rain stations, for the runs the site still keeps (about 4 days) that are not yet stored.
+# It reads no Kalshi price or result. Never an order endpoint, never paper.db or live.db.
+# Two jobs (as PROBE27/PLAN27): "collect" runs eccodes with a read-only token and only uploads its JSON files; "save"
+# installs and runs nothing third-party, checks those files and commits only new research/results/plan28/ecmwf_*.json
+# and, once, research/results/plan28_points.json. It never overwrites a stored file.
+name: PLAN28 ECMWF collector (research)
+on:
+  schedule:
+    - cron: "41 22 * * *"   # the 12z run is usually complete on the site by about 21 UTC
+    - cron: "17 0 * * *"    # second try before the 00:50 UTC decision time (a late file is excluded by Last-Modified)
+  workflow_dispatch: {}
+concurrency:
+  group: tradebot-plan28
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Collect the runs not yet stored
+        timeout-minutes: 50
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python -m venv venv_ec
+          venv_ec/bin/python -m pip install -q --no-cache-dir --disable-pip-version-check "numpy==2.3.4" "eccodes==2.50.0" "eccodeslib==2.50.0.33"
+          venv_ec/bin/python research/plan28.py collect
+      - name: Pick out the files not yet committed (also after a failure, so stored runs are never lost)
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          for f in research/results/plan28/ecmwf_*.json research/results/plan28_points.json; do
+            [ -f "$f" ] || continue
+            git ls-files --error-unmatch "$f" >/dev/null 2>&1 && continue   # already committed: never re-sent
+            cp "$f" "$RUNNER_TEMP/out/"
+          done
+          ls -la "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        if: always()
+        with:
+          name: plan28
+          path: ${{ runner.temp }}/out/*.json
+          if-no-files-found: ignore
+          retention-days: 7
+  save:
+    needs: collect
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          ref: main
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: plan28
+          path: ${{ runner.temp }}/incoming
+        continue-on-error: true
+      - name: Check and commit new research/results/plan28/ecmwf_*.json and plan28_points.json (and nothing else)
+        run: |
+          IN="$RUNNER_TEMP/incoming"
+          [ -d "$IN" ] || { echo "nothing new"; exit 0; }
+          mkdir -p research/results/plan28
+          added=""
+          for f in "$IN"/*; do
+            n=$(basename "$f")
+            if echo "$n" | grep -q -E '^ecmwf_20[0-9]{6}12\.json$'; then dest="research/results/plan28/$n"
+            elif [ "$n" = "plan28_points.json" ]; then dest="research/results/$n"
+            else echo "refusing unexpected file $n"; exit 1; fi
+            [ "$(stat -c %s "$f")" -lt 2000000 ] || { echo "refusing $n: over 2 MB"; exit 1; }
+            python3 - "$f" "$n" <<'PY' || { echo "refusing $n: not a complete PLAN28 file"; exit 1; }
+          import json, sys
+          d = json.load(open(sys.argv[1])); n = sys.argv[2]
+          assert d.get("plan") == "PLAN28"
+          if n.startswith("ecmwf_"):
+              assert d.get("run") == "%s 12z" % n[6:14]
+              assert d.get("ens_values") == 35 * 10 * 51 and len(d.get("ens", {})) == 35
+              assert all(len(v) == 6 for v in d.get("aifs", {}).values()) and len(d.get("aifs", {})) == 35
+          else:
+              assert len(d.get("points", {})) == 35
+          PY
+            [ -e "$dest" ] && { echo "$n already stored: kept as it is"; continue; }
+            cp "$f" "$dest"
+            added="$added $dest"
+          done
+          [ -n "$added" ] || { echo "nothing new"; exit 0; }
+          others=$(git status --porcelain --untracked-files=all | grep -v -E '^\?\? "?research/results/(plan28/ecmwf_20[0-9]{6}12|plan28_points)\.json"?$' || true)
+          if [ -n "$others" ]; then echo "refusing to commit: other changes:"; echo "$others"; exit 1; fi
+          git config user.name "tradebot-runner"
+          git config user.email "tradebot-runner@users.noreply.github.com"
+          git add -- $added
+          git commit -m "PLAN28 ECMWF $(date -u +%FT%H:%MZ)" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5 6; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 10))
+            git pull --rebase origin main || { git rebase --abort 2>/dev/null || true; }
+          done
+          exit 1

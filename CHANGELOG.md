@@ -2964,3 +2964,14 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   lines with tp for 50 members at step 24, `ifs/0p25/oper` and `aifs-single/0p25/oper` one tp field each, and
   `aifs-ens/0p25/enfo` answered 404 at that path; eccodes 2.50.0 decoded tp at a point. pandas-ta 0.4.71b0 (TA-Lib not
   installed): 151 indicators, 262 columns on 1,000 made-up candles in 14.8 s, only 2 candlestick columns.
+- 2026-12-09 ~14:40Z PLAN28 collector (research/plan28.py collect, cloud/workflows/plan28.yml and its .github copy),
+  research only: daily, read-only, ECMWF open data 12z IFS ensemble (51 members) and AIFS single tp at one fixed grid point
+  per v3 rain station. Code review (fresh agent, agents/code-reviewer.md) found 4 blockers, all fixed before this commit:
+  weather.py is read with ast (no `requests` on the runner); a run is stored only when every step and all 51 members are
+  present (else retried while the site keeps it); grid points fixed only from a published step-0 file; one failing day
+  no longer loses the others (always-run copy, upload and save). Also fixed: each decoded field checked against the index
+  (tp, m, date, 12z, accumulated from step 0, end step, member, grid signature), duplicate members refused, byte length
+  checked, Last-Modified kept as the latest of index and data responses, 4 decimals in mm, raw land fraction compared,
+  each run records the points file's SHA-256, the save job checks completeness and the run date and adds only new files,
+  at most 2 runs per call, newest first. The scorer is not written yet; PLAN28 is not frozen (counted days start after
+  the freeze, PLAN28 section 4).
