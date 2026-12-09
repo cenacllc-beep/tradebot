@@ -2993,3 +2993,12 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - 2026-12-09 ~14:40Z PLAN28 collector: the field check refused every run because AIFS single reports tp in kg m**-2
   (= mm) while the IFS ensemble uses metres; the ensemble steps had all passed. The collector now converts by the
   decoded unit (m x 1000, kg m**-2 x 1) and still refuses any other unit. Nothing was stored by the refused runs.
+- 2026-12-09 ~18:45Z PLAN29 choice (September only; written by the workflow's choose run before any October outcome was
+  read): no column looked ahead on market data (4 checks per asset-day, 122 asset-days); no day short of candles.
+  research/results/plan29_chosen.json SHA-256 fe5c762b504eceff5ca29f515215be57d40903f2de71e50abd1ccb79af586a3f.
+  The best September t among 1,036 candidates was 2.25 (BTC PSAR flip, followed): about what chance gives the top of
+  1,036 tries, so October is expected to show no edge.
+- 2026-12-09 ~18:40Z PLAN26 scored once (limit orders on 15-minute non-BTC/ETH markets, Nov 1-25): both arms no edge
+  shown. L (model long shots): 4,203 fills, 243 won at 7.5c average, -23.9c per dollar staked (t -4.0). F (favorites
+  90-97c): 22,807 fills, 20,085 won (88.1%) at 91.2c average, -3.5c per dollar (t -13.4); buying at the ask instead
+  would have lost 2.5c per dollar. Limit orders filled mostly when the price was about to move against them.
