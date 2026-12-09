@@ -232,23 +232,56 @@ def _ecmwf_products(res, base, run, lat, lon):
     res["run"] = run
 
 
-def indicators(n=1000):
+def indicators(n=2000):
+    """pandas-ta on a made-up walk: the full study with lookahead=False, a truncation test (each column's value at minute
+    k on the full frame must equal its value on the frame cut at k; columns that differ look ahead and are dropped), and
+    a class per column (PLAN29 section 2): "level" (in price units: median |x / close - 1| under 0.2), "state" (at most 5
+    distinct values), else "continuous". Writes the frozen column list for PLAN29."""
     res = dict(version=_ver("pandas_ta"), pandas=_ver("pandas"), numpy=_ver("numpy"), talib=_ver("TA-Lib"))
     try:
         import pandas as pd
+        import numpy as np
         import pandas_ta as ta
         df = pd.DataFrame(walk(n), columns=["open", "high", "low", "close", "volume"])
-        cats = getattr(ta, "Category", {})
-        res["categories"] = {k: len(v) for k, v in cats.items()} if isinstance(cats, dict) else None
-        res["indicators"] = sum(len(v) for v in cats.values()) if isinstance(cats, dict) else None
-        cdl = getattr(ta, "CDL_PATTERN_NAMES", None)
-        res["candle_patterns"] = len(cdl) if cdl is not None else None
+        df.index = pd.date_range("2026-01-01", periods=n, freq="1min")
+
+        def study(frame):
+            out = frame.copy()
+            out.ta.study("all", lookahead=False, verbose=False)
+            return out.drop(columns=["open", "high", "low", "close", "volume"])
+
         t0 = time.time()
-        out = df.copy()
-        out.ta.study(ta.AllStudy if hasattr(ta, "AllStudy") else "all", verbose=False)
+        full = study(df)
         res["all_seconds"] = round(time.time() - t0, 2)
-        res["columns_made"] = len(out.columns) - len(df.columns)
-        res["candle_columns_made"] = sum(1 for c in out.columns if str(c).upper().startswith("CDL"))
+        cols = list(full.columns)
+        leaks = set()
+        for k in (900, 1300, 1700, n - 1):
+            cut = study(df.iloc[:k + 1])
+            for c in cols:
+                a = full[c].iloc[k]
+                b = cut[c].iloc[k] if c in cut.columns else float("nan")
+                fa, fb = pd.notna(a) and np.isfinite(float(a)), pd.notna(b) and np.isfinite(float(b))
+                if fa != fb or (fa and abs(float(a) - float(b)) > 1e-9 * max(1.0, abs(float(a)))):
+                    leaks.add(c)
+        classes = {}
+        for c in cols:
+            if c in leaks:
+                continue
+            v = full[c].replace([np.inf, -np.inf], np.nan).dropna()
+            if len(v) < 200:
+                classes[c] = "too_sparse"
+                continue
+            if v.nunique() <= 5:
+                classes[c] = "state"
+            elif float((v / df.loc[v.index, "close"] - 1).abs().median()) < 0.2:
+                classes[c] = "level"
+            else:
+                classes[c] = "continuous"
+        res["columns_made"] = len(cols)
+        res["lookahead_dropped"] = sorted(leaks)
+        res["classes"] = classes
+        res["counts"] = {k: sum(1 for v in classes.values() if v == k) for k in ("level", "state", "continuous", "too_sparse")}
+        res["candle_columns_made"] = sum(1 for c in cols if str(c).upper().startswith("CDL"))
     except Exception as ex:   # noqa: BLE001
         res["error"] = "%s: %s" % (type(ex).__name__, str(ex)[:300])
     save("indicators", res)
