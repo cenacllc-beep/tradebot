@@ -1,0 +1,107 @@
+# PROBE27 (research only, research/probe27.py): installs each tool the user approved on 2026-12-09 (CLAUDE.md section
+# 3), pinned, on this runner only (never the PC), and runs it on made-up data: AI forecasters (TimesFM 2.5, Chronos-2 and
+# Kronos at a fixed commit, each in its own virtual environment, PyTorch from PyPI; weights from Hugging Face), ECMWF
+# open data (data.ecmwf.int, eccodes) and pandas-ta. It reads no Kalshi price or result. Started by hand only.
+# Two jobs (code review 2026-12-09): "probe" runs the third-party code with a read-only token and only uploads its JSON
+# files; "save" installs and runs nothing third-party, checks those files and commits only research/results/probe27_*.json.
+name: PROBE27 tool check (research)
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: "forecasters | ecmwf | indicators"
+        required: true
+        type: choice
+        options: [forecasters, ecmwf, indicators]
+concurrency:
+  group: tradebot-probe27
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Run the probe (each tool in its own virtual environment; one failure never stops the others)
+        timeout-minutes: 110
+        env:
+          PART: ${{ inputs.part }}
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          PYTHONIOENCODING: utf-8
+          KRONOS_COMMIT: 67b630e67f6a18c9e9be918d9b4337c960db1e9a   # github.com/shiyu-coder/Kronos, 2026-04-13
+        run: |
+          mk() { python -m venv "$1" && "$1/bin/python" -m pip install -q --no-cache-dir --disable-pip-version-check "${@:2}"; }
+          failed() { printf '{"ok": false, "error": "install or run failed (see the job log)", "tool": "%s"}\n' "$1" > "research/results/probe27_$1.json"; echo "$1 FAILED"; }
+          case "$PART" in
+            forecasters)
+              ( mk venv_tfm "torch==2.14.1" "timesfm[torch]==3.0.2" && timeout 30m venv_tfm/bin/python research/probe27.py timesfm ) || failed timesfm
+              df -h . | tail -1; rm -rf venv_tfm ~/.cache/huggingface
+              ( mk venv_chr "torch==2.14.1" "chronos-forecasting==2.3.2" && timeout 30m venv_chr/bin/python research/probe27.py chronos ) || failed chronos
+              df -h . | tail -1; rm -rf venv_chr ~/.cache/huggingface
+              ( git clone --quiet https://github.com/shiyu-coder/Kronos kronos_src && git -C kronos_src checkout --quiet "$KRONOS_COMMIT" \
+                && mk venv_kr "torch==2.14.1" "numpy==2.3.4" "einops==0.8.1" "huggingface_hub==0.33.1" "matplotlib==3.9.3" \
+                     "pandas==2.2.3" "tqdm==4.67.1" "safetensors==0.6.2" \
+                && KRONOS_DIR="$PWD/kronos_src" timeout 40m venv_kr/bin/python research/probe27.py kronos ) || failed kronos
+              df -h . | tail -1; rm -rf venv_kr kronos_src ;;
+            ecmwf) ( mk venv_ec "numpy==2.3.4" "eccodes==2.50.0" "eccodeslib==2.50.0.33" && venv_ec/bin/python research/probe27.py ecmwf ) || failed ecmwf ;;
+            indicators) ( mk venv_ta "pandas_ta==0.4.71b0" && venv_ta/bin/python research/probe27.py indicators ) || failed indicators ;;
+            *) echo "unknown part"; exit 1 ;;
+          esac
+          ls -la research/results/probe27_*.json || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        if: always()
+        with:
+          name: probe27
+          path: research/results/probe27_*.json
+          if-no-files-found: warn
+          retention-days: 7
+  save:
+    needs: probe
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          ref: main
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: probe27
+          path: incoming
+        continue-on-error: true
+      - name: Check and commit research/results/probe27_*.json (and nothing else)
+        env:
+          PART: ${{ inputs.part }}
+        run: |
+          [ -d incoming ] || { echo "no results uploaded"; exit 0; }
+          for f in incoming/*; do
+            n=$(basename "$f")
+            echo "$n" | grep -q -E '^probe27_[a-z0-9_]+\.json$' || { echo "refusing unexpected file $n"; exit 1; }
+            [ "$(stat -c %s "$f")" -lt 2000000 ] || { echo "refusing $n: over 2 MB"; exit 1; }
+            python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f" || { echo "refusing $n: not JSON"; exit 1; }
+            cp "$f" "research/results/$n"
+          done
+          others=$(git status --porcelain --untracked-files=all | grep -v -E '^.. "?research/results/probe27_[a-z0-9_]+\.json"?$' || true)
+          if [ -n "$others" ]; then echo "refusing to commit: other files changed:"; echo "$others"; exit 1; fi
+          git config user.name "tradebot-runner"
+          git config user.email "tradebot-runner@users.noreply.github.com"
+          git add -- research/results/probe27_*.json
+          git commit -m "PROBE27 $PART $(date -u +%FT%H:%MZ)" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5 6; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 10))
+            git pull --rebase origin main || { git rebase --abort 2>/dev/null || true; }
+          done
+          exit 1

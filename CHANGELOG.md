@@ -2911,3 +2911,16 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
 - Frozen: research/PLAN26.md SHA-256 3f43a8e2e354cbf75f39dbfeb727d91ed04181e45faa8895bfe3a97c86b6a751; research/plan26.py SHA-256 b8452c7ae7cff9688439692e092d1b14ba90167787cbb2126096954f6a218678. The identity record is written by the
   workflow's freeze stage (cloud/workflows/plan26.yml, copied to .github/workflows after its review).
 - Expected: no edge shown for L (it needs about 31,000 fills for +10% a dollar); F needs about 7,000 fills for +1c.
+
+## 2026-12-09 (late morning, La Paz) - PROBE27: the approved tools installed and checked on made-up data (research)
+- After the user's approval of 2026-12-09 09:20 (CLAUDE.md section 3) and his "test all available tools ... ensure we're
+  use them correctly ... identify patterns where we have to go against the predictions": research/probe27.py and
+  cloud/workflows/probe27.yml (same in .github/workflows) install TimesFM 2.5 (timesfm 3.0.2), Chronos-2
+  (chronos-forecasting 2.3.2) and Kronos-small (github.com/shiyu-coder/Kronos at 67b630e6, its requirements pinned),
+  each with torch 2.14.1 from PyPI in its own environment; ECMWF open data (data.ecmwf.int; eccodes 2.50.0 as PLAN24);
+  pandas-ta 0.4.71b0. Made-up data only: no Kalshi price or result is read. It records versions, pip freeze, model
+  revisions, output shapes and seconds per forecast, so PLAN27-29 can pin and size their tests.
+- Code review: two blockers fixed (third-party code now runs in a read-only job and a separate job commits checked JSON
+  only; Kronos pinned to a commit with pinned requirements), and fixes: PyPI torch instead of a new domain, a warm-up
+  before timing TimesFM, Kronos's timestamps, a day's fallback for ECMWF, per-tool environments with failure records,
+  no pip cache and environments removed after use (disk). Hugging Face's file CDN is reached through huggingface.co.
