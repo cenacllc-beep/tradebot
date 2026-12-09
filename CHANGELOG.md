@@ -2854,3 +2854,5 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   stale note; tests for 25c exactly, the backstop and the panel. Re-review: CONFIRMED.
 - Frozen: research/PLAN25.md SHA-256 66de746ef6e9a9861590ee1d3fe0b26ca305de823d09be55b79c12a8fccc8fff; research/plan25.py SHA-256 a549eda2d90eca88edd1f0b45ca2f930ae3ad2f7b46e8072fe7e4309e11bb89e. The identity record is stored by the first
   `auto` on the PC, before 2026-12-10 00:50 UTC. Also: registry entry rain.flip_or_favorite.plan25; tests/test_plan25.py in run_all.
+- tests/test_nudge.py: creates its output folder before mkdtemp (it failed under run_all, which hands each test a folder
+  that does not exist yet; the watchdog itself was not affected).

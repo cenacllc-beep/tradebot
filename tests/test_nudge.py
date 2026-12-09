@@ -54,6 +54,7 @@ api, calls = fake({})
 N.main([], token="t", api=api, now=N.parse_ts("2026-12-07T23:00:00Z"))
 assert [c[1] for c in calls if c[0] == "POST"] == ["/repos/%s/actions/workflows/backup-ai.yml/dispatches" % N.REPO], calls
 import tempfile
+os.makedirs(OUT, exist_ok=True)
 root = tempfile.mkdtemp(dir=OUT)
 os.makedirs(os.path.join(root, "research", "results"))
 open(os.path.join(root, "research", "results", "plan23_result.json"), "w").close()
