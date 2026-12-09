@@ -799,6 +799,26 @@ fl.execute("delete from orders"); fl.commit(); F.pos.clear(); F.orders.clear()
 F.set_total(9.6); pn=len(F.posts()); out,_=run(live.mirror); F.set_total(None)
 assert "no room" in out and len(F.posts())==pn, out
 out,_=run(live.status); assert "strong favorites 85-97c" in out, out
+# dual-side validation and the drift guard (the user's instruction of 2026-12-09)
+d=live.dual_side_check
+assert d("yes",0.89,0.90,0.89,0.90) is None
+assert "one-sided" in d("yes",0.89,0.90,0.0,0.90) and "one-sided" in d("yes",0.89,0.90,0.91,0.90)
+assert "inverse side disagrees" in d("yes",0.89,0.90,0.80,0.84)      # our bid 80c: the other side asks 20c
+assert d("no",0.06,0.08,0.07,0.09) is None                           # NO side: our bid = 1 - 0.09 = 91c
+assert "inverse side disagrees" in d("no",0.06,0.08,0.17,0.20)   # our bid = 1 - 0.20 = 80c
+assert "spread" in d("yes",0.89,0.90,0.85,0.90)
+assert "drift" in d("yes",0.89,0.90,0.85,0.87)                       # mid 89.5 -> 86: 3.5c
+assert d("yes",0.89,0.90,0.86,0.87) is None                           # exactly 3c of drift passes
+assert d("yes",0.89,0.90,0.86,0.90) is None                           # exactly 4c of spread passes (drift 1.5c)
+assert "drift" in d("no",0.06,0.08,0.10,0.12)                         # NO side: mid 7 -> 11 (4c)
+assert "drift" in d("yes",0.93,0.94,0.89,0.90)                       # mid 93.5 -> 89.5: 4c
+assert "no scan quote" in d("yes",None,None,0.89,0.90)
+# in mirror(): a live book that drifted is skipped and nothing is sent
+fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
+for x in ("AAA","KKK","LLL","MMM","AA0","AA1"): F.markets["KXRAIN-26DEC10-"+x]=mk("KXRAIN-26DEC10-"+x,bid=0.85,ask=0.86)   # mid 4c below the scan
+F.markets["KXRAIN-26DEC10-BBB"]=mk("KXRAIN-26DEC10-BBB",bid=0.06,ask=0.08)
+pn=len(F.posts()); out,_=run(live.mirror)
+assert "drift" in out and len(F.posts())-pn==1 and F.posts()[-1][3]["ticker"]=="KXRAIN-26DEC10-BBB", out
 fl.close(); fp.close(); c_.close()
 live.PAPER,live.LIVE_DB=old_paper,old_live
 print("favorites ok")

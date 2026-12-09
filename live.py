@@ -87,6 +87,13 @@ END_ON_DRAWDOWN=True
 # unchanged. "copy" restores copying the paper bets. The paper bot, v3 and the gate are unchanged either way.
 LIVE_STRATEGY="favorites"
 FAV_LO,FAV_HI,FAV_CAP=0.85,0.97,5
+# Dual-side validation and drift guard (the user's instruction of 2026-12-09 09:34: "For every live signal, enforce
+# dual-side validation by calculating the inverse setup, and reject any execution where live data drift exceeds
+# threshold limits"). Before each favorites order: the live book must be two-sided (0 < bid < ask < 1); the inverse
+# setup (the other side's ask, so our side's bid) must also say favorite (our side's bid >= FAV_LO - DUAL_SLACK); the
+# live spread may be at most SPREAD_MAX; and the live mid may differ from the scan's mid by at most DRIFT_MAX. Any
+# failure skips the order (it only ever removes orders).
+DUAL_SLACK,SPREAD_MAX,DRIFT_MAX=0.03,0.04,0.03
 GIVE_UP=1800             # an order still not found on Kalshi after 30 minutes counts as never placed
 UNLOCK_PHRASE="UNLOCK REAL MONEY"
 def _abs(p): return p if os.path.isabs(p) else os.path.join(HERE,p)   # paths never depend on the current folder
@@ -499,7 +506,7 @@ def fav_rows(since):
         fav=[(sd,px) for sd,px in (("yes",ask),("no",round(1-bid,6))) if FAV_LO-1e-9<=px<=FAV_HI+1e-9]
         n=evening(ts)
         if len(fav)!=1 or per.get(n,0)>=FAV_CAP: continue
-        per[n]=per.get(n,0)+1; out[rid]=(fav_key(rid),ts,t,fav[0][0],fav[0][1])
+        per[n]=per.get(n,0)+1; out[rid]=(fav_key(rid),ts,t,fav[0][0],fav[0][1],bid,ask)
     return [r for r in out.values() if r[1]>=since and r[1]>=now()-MIRROR_HOURS*3600]
 def fav_key(decision_id):
     import hashlib
@@ -517,6 +524,18 @@ def kalshi_fav_count(cl,env):
     j=cl.get("/portfolio/orders",{"limit":1000,"min_ts":int(now()-14*3600)})
     if not isinstance(j,dict) or "orders" not in j: raise ExchangeError("Kalshi's orders answer has no orders list")
     return sum(1 for o in j["orders"] or [] if str(o.get("client_order_id") or "").startswith("tb-%s-f"%env) and _qty(o,"fill_count")>0)
+def dual_side_check(side,scan_bid,scan_ask,bid,ask):
+    """None when the live book passes the dual-side validation and drift guard (see DUAL_SLACK), else the reason. All
+    prices on the YES leg; our side's bid is the inverse setup (1 - the other side's ask)."""
+    if bid is None or ask is None or not 0<bid<ask<1: return "one-sided or crossed book (bid %s, ask %s)"%(bid,ask)
+    own_bid=bid if side=="yes" else 1-ask
+    if own_bid<FAV_LO-DUAL_SLACK-1e-9:
+        return "inverse side disagrees: %s bid %dc (the other side asks %dc)"%(side.upper(),round(own_bid*100),round((1-own_bid)*100))
+    if ask-bid>SPREAD_MAX+1e-9: return "spread %dc over %dc"%(round((ask-bid)*100),round(SPREAD_MAX*100))
+    if scan_bid is None or scan_ask is None: return "no scan quote to compare"
+    drift=abs((bid+ask)/2-(scan_bid+scan_ask)/2)
+    if drift>DRIFT_MAX+1e-9: return "drift: the mid moved %.1fc since the scan (limit %dc)"%(drift*100,round(DRIFT_MAX*100))
+    return None
 def fav_decision(key):
     """The C pick for live.db key (a negative paper.db decision rowid), recomputed from paper.db, or None."""
     for r in fav_rows(0):
@@ -686,7 +705,7 @@ def favorites(cl,c,env,since):
     try: cash,risk,onk=balance(cl),max(at_risk(cl),local_at_risk(c,env)),kalshi_fav_count(cl,env)
     except ExchangeError as e: return print("live (%s): no orders: could not read the account (%s)"%(env,e))
     print("live (%s): favorites 85-97c: cash $%.2f, at risk $%.2f of $%.2f"%(env,cash,risk,MAX_AT_RISK))
-    for key,ts,t,side,ask in todo:
+    for key,ts,t,side,ask,sbid,sask in todo:
         cents=cents_for(ask)
         def skip(why):
             c.execute("insert into orders(ts,env,paper_id,ticker,side,count,limit_cents,status,note) values(?,?,?,?,?,?,?,?,?)",(now(),env,key,t,side,1,cents,"skipped",why)); c.commit()
@@ -703,6 +722,8 @@ def favorites(cl,c,env,since):
         if live_ask is None or not 0<live_ask<1: skip("no price to buy at"); continue
         if live_ask>cents/100+1e-9: skip("price moved: %s now %dc, the scan saw %dc"%(side.upper(),round(live_ask*100),cents)); continue
         if live_ask<FAV_LO-1e-9: skip("no longer a favorite: %s now %dc (under %dc)"%(side.upper(),round(live_ask*100),round(FAV_LO*100))); continue
+        why=dual_side_check(side,sbid,sask,bid,ask_)
+        if why: skip(why); continue
         if max(fav_used(c,env,now()),onk)>=FAV_CAP: return print("  favorites cap: %d orders already this evening"%FAV_CAP)
         try: dup=already_on_kalshi(cl,t)
         except ExchangeError as e: skip("could not check Kalshi for an earlier order (%s)"%e); continue

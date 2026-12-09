@@ -2932,3 +2932,13 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   to commit (the artifact was downloaded inside the checkout and counted as "other files"): fixed, downloads now go to
   the runner's temp folder; the numbers above are read from the job log (the artifact store cannot be reached from
   this session).
+
+## 2026-12-09 (late morning, La Paz) - live.py: dual-side validation and drift guard on every favorites order
+- User, 09:34: "For every live signal, enforce dual-side validation by calculating the inverse setup, and reject any
+  execution where live data drift exceeds threshold limits." live.dual_side_check() runs before each favorites order
+  (after the existing market and price checks): the live book must be two-sided (0 < bid < ask < 1); our side's bid,
+  i.e. 1 - the other side's ask (the inverse setup), at least FAV_LO - 3c; the spread at most 4c; the mid within 3c of
+  the scan's mid (the scan's quote now travels with each pick). Any failure skips the order: it only ever removes
+  orders. CLAUDE.md section 3a updated.
+- Code review: no blocker; tests tightened (3c/4c boundaries, a NO-side drift case, exactly one order sent in the
+  mirror test). Not yet on the PC: this chat was not linked to it; it reaches the PC at the next deploy.
