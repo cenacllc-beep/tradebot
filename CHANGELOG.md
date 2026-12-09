@@ -2959,3 +2959,8 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   "not testable" shown, an end-to-end score test. Re-review: CONFIRMED. Third-party code runs only in a read-only job.
 - Frozen: research/PLAN27.md SHA-256 91713ab0127d122751d7488415eb9ff7a5dc36b3e42781e048fa01a283c1a7fd; research/plan27.py SHA-256 f548ff6582ec943bf483d04040ceab3a22905737d611c3762e4fa4f7f156acc7.
 - Expected: no edge shown. Kronos needs about 80 runner-hours (about 20 runs); TimesFM and Chronos about an hour each.
+- PROBE27 ECMWF and indicators parts (2026-12-09, from the job logs; the save jobs failed before the fix):
+  data.ecmwf.int kept runs for Dec 6-9 (about 4 days); for the 00z run of Dec 9, `ifs/0p25/enfo` (ef) listed 8,850 index
+  lines with tp for 50 members at step 24, `ifs/0p25/oper` and `aifs-single/0p25/oper` one tp field each, and
+  `aifs-ens/0p25/enfo` answered 404 at that path; eccodes 2.50.0 decoded tp at a point. pandas-ta 0.4.71b0 (TA-Lib not
+  installed): 151 indicators, 262 columns on 1,000 made-up candles in 14.8 s, only 2 candlestick columns.
