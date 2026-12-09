@@ -2,7 +2,8 @@
 
 Written 2026-12-09, about 11:30 La Paz, at the user's request ("Test all indicators in both directions across historical
 data to establish baseline win rates") and his approval of pandas-ta (CLAUDE.md section 3, 2026-12-09 09:20), before
-any indicator was computed on market data. Research and paper only: never part of the gate, never connected to live.py,
+any indicator was computed on market data; revised the same day after its statistics review (section 8), still before.
+Research and paper only: never part of the gate, never connected to live.py,
 never writes paper.db or live.db, never calls an order endpoint. Not financial advice.
 
 ## 0. The question and the honest prior
@@ -22,29 +23,49 @@ never writes paper.db or live.db, never calls an order endpoint. Not financial a
   in memory only (never written; PLAN15 section 2), labelled by the minute they end.
 
 ## 2. The indicators and their signals (fixed now)
-- **Indicators:** every output column of pandas-ta 0.4.71b0's full study (`df.ta.study("all")`, PROBE27: 151 indicators,
-  262 columns; TA-Lib is not installed, so most candlestick patterns are absent), computed per UTC day on the
-  one-minute candles from 600 minutes before the day's first window to its last window's minute 5. A column whose value
-  at a decision minute is missing or not finite gives no signal there.
+- **Indicators:** every output column of pandas-ta 0.4.71b0's full study run with `lookahead=False`
+  (`df.ta.study("all", lookahead=False)`; TA-Lib is not installed, so most candlestick patterns are absent), with pandas
+  and numpy pinned to PROBE27's pip freeze. **The column list is frozen from PROBE27's indicators run**
+  (research/results/probe27_indicators.json, its SHA-256 recorded at the freeze): a column whose value at minute k
+  differs between the full frame and the frame cut at k (it looks ahead, e.g. a shifted chikou or centred DPO) is
+  dropped, and so is a column with fewer than 200 values on 2,000 made-up candles. Each kept column has a class from the
+  same run: **level** (in price units: median |x / close - 1| under 0.2), **state** (at most 5 distinct values), or
+  **continuous**.
+- **Computing:** per UTC day, on the one-minute candles from 600 minutes before the day's first window to its last
+  window's minute 5. **Missing candles are never filled or shifted:** no signal when the candle ending at minute k, or
+  any of the 240 before it, is missing. A column whose value at a decision minute is missing or not finite gives no
+  signal there.
 - **Decision minute k = 5** of each window (the candle ending 5 minutes after it opens), as PLAN27.
-- **Standardised value:** z = (x_k - mean) / SD of the column's own 240 values ending at minute k - 1 (the 4 hours before,
-  no look-ahead); no signal when that SD is 0 or fewer than 200 of the 240 values exist.
-- **Signal:** "up" when z > 1, "down" when z < -1, none otherwise.
+- **Signal by class (no look-ahead: only values up to minute k):**
+  - **continuous:** z = (x_k - mean) / SD of the column's own 240 values ending at minute k - 1; "up" when z > 1, "down"
+    when z < -1; no signal when that SD is 0 or fewer than 200 of the 240 values exist.
+  - **level:** the same z rule on d = (close - x) / close (how far the price sits above the level), so a band or average
+    is read relative to the price, not as a price.
+  - **state:** "up" when x_k > 0 and x_k differs from x at minute k - 1 (a fresh switch to a positive state), "down" when
+    x_k < 0 and it differs (fresh switch to a negative state); none otherwise. For 0/1 flags, "up" when it turns 1.
+  - "Follow" therefore means **a high value predicts up**, not the textbook reading (a high RSI is read as "up", and
+    betting against covers the overbought reading). Volatility and volume columns have no natural direction; both
+    directions are still tested.
 - **Two directions per column:** **follow** buys YES on "up" and NO on "down"; **against** buys the opposite.
 - **Fill and fee (PLAN15/PLAN27):** the chosen side's ask at the close of minute k + 1; no trade when that candle is
   missing, its ask is $1.00, or it does not show 0 < bid < ask. One contract; fee = round up(multiplier x 0.07 x P x
   (1 - P)) to the cent. Profit per contract = (1 if the side won else 0) - P - fee.
-- A **candidate** is (asset, column, direction): about 2 x 262 x 2 = 1,048 candidates.
+- A **candidate** is (asset, column, direction): about 1,000 candidates. Follow and against are mirror images (their
+  profits sum to minus the spread and two fees), so each column is in effect one two-sided choice.
 
 ## 3. Baseline table (descriptive, every candidate, both periods)
-For every candidate and period: trades, days, win rate, average price paid, the price's implied win rate, profit per
-contract, and its day-clustered standard error. Published in full (research/results/plan29_baseline.json and .md).
-It is a description, not a finding: with about 1,000 candidates, about 25 will show |t| > 2 by chance.
+For every column, asset and period, one row with both directions: trades, days, win rate, average price paid, the
+price's implied win rate, profit per contract, its day-clustered standard error, and the matched-price placebo mean
+(random window-sides at the same prices) as each row's baseline. Published in full (research/results/plan29_baseline.json
+and .md). It is a description, not a finding: with about 1,000 candidates, about 46 will show |t| > 2 by chance alone
+(the table says so); September figures of the chosen candidates are biased upward (winner's curse); October figures of
+candidates not chosen are descriptive only and can never seed a new plan on these windows.
 
 ## 4. Choose on September, judge once on October
 - **Choice (screen period only):** for each asset, the 5 candidates with the highest day-clustered t of profit per
   contract, among those with at least 300 trades on at least 20 days. Ties: the larger number of trades, then the column
-  name. The 10 chosen are written to research/results/plan29_chosen.json, with its SHA-256 recorded, before any October
+  name; a candidate whose September trades agree on the side bought in more than 90% of the windows both traded with
+  one already chosen for that asset is skipped (no near-copies such as EMA_10 and SMA_10). The 10 chosen are written to research/results/plan29_chosen.json, with its SHA-256 recorded, before any October
   outcome is read.
 - **Judgement (confirm period, once):** each chosen candidate's mean profit per contract in October, its standard error
   clustered by UTC day, t with days - 1 degrees of freedom, one-sided p. **Holm over the 10** at a family-wise 2.5%. A
@@ -52,8 +73,7 @@ It is a description, not a finding: with about 1,000 candidates, about 25 will s
   UTC days (50,000 draws, seed 29; quantile ceil(a x 50,000)-th smallest) above zero; PLAN20's Poisson-binomial bound
   (break-even P + fee; necessary only); the mean above zero with the best day left out; and the matched-price placebo of
   PLAN27 section 4 (random window-sides of the same 5-cent band, same day when possible, 20,000 draws, seed 129).
-  Floors: 200 trades on 15 days in October, else "not testable" (it stays in Holm's count and, ranked first, stops the
-  procedure).
+  Floors: 200 trades on 20 days in October, else "not testable" (p = 1, ranked last, still counted).
 - Reported: each chosen candidate's September and October numbers side by side and the 95% interval of its October mean.
 
 ## 5. What a result can lead to
@@ -63,10 +83,17 @@ It is a description, not a finding: with about 1,000 candidates, about 25 will s
 
 ## 6. Power (stated before the data)
 About 2,900 windows per asset in October. A candidate firing in a third of them makes about 950 trades; at prices near
-50c a contract's SD is about 0.5 dollars, so the October standard error is about 1.6c before day clustering, and the first
-Holm step (t about 2.8 at 0.25%) needs about 5c a contract. Only a large October edge can pass. The September choice is
+50c a contract's SD is about 0.5 dollars, so the October standard error is about 1.6c before day clustering. With day clustering
+(about 30 degrees of freedom) Holm's first step needs t of about 3.0: 5c a contract gives only about even odds, 80% power
+needs about 6c. Realistic edges below about 1c a contract cannot be detected at all. The September choice is
 biased upward (winner's curse): expect October to be worse than September even for a real rule.
 
 ## 7. Freeze
 This text and research/plan29.py are frozen by SHA-256 in CHANGELOG.md before the first indicator is computed; where
 they differ, the text wins by an amendment recorded before any number.
+
+## 8. Statistics review (2026-12-09, before any indicator on market data)
+One blocker fixed: look-ahead inside pandas-ta (lookahead=False, a truncation test, look-ahead columns dropped and the
+column list frozen from PROBE27). Also: signals by column class (level, state, continuous) with "follow" defined as
+"high predicts up"; near-copy picks skipped; both directions in one baseline row with a placebo baseline and stronger
+caveats; missing candles never filled; the October floor raised to 20 days; power restated with day clustering.
