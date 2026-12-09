@@ -2979,3 +2979,14 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   only (no control: 50 'pf' records per step, params tp and tprate), so no run could be stored. The draft and the
   collector now use the 50 members (PLAN28 sections 1-2, not frozen; no market price read). The grid points were fixed
   from the 8 Dec 12z run's land-sea mask (ifs/oper step 0): all 35 stations on a land point (research/results/plan28_points.json).
+- 2026-12-09 ~14:30Z PLAN29 FROZEN (every pandas-ta indicator, followed and bet against, 15-minute BTC/ETH; choose on
+  September, judge once on October; research only, never live.py). Code review (fresh agent) found 2 blockers, fixed
+  before the freeze: a look-ahead check on market data (4 windows per asset-day re-computed on the frame cut at the
+  decision minute; columns that differ are left out of everything, and the choice waits for both months) and the
+  warm-up stated as computed (840 minutes before the first decision). Also fixed: baseline files with the caveat and
+  break-even, a short day fetched again instead of stored, the choice's SHA-256 must be in this file before judging,
+  the Holm family padded to 10, every package of PROBE27's run pinned and checked, a sturdier archive check. The
+  reviewer's ZIGZAG concern was moot (too sparse in PROBE27) but ZIGZAG* is excluded explicitly. Not done: computing
+  every window on its own cut frame (about 33 runner hours); the per-day check above is the proportionate guard.
+  SHA-256: research/PLAN29.md a8389252e8251551486c34c20e1fd7b4636a4d6a278ba7bb079de3bc97d9c382, research/plan29.py 3857b5f56198305d5e1a485d4b35099bda9ed409049fb971706928683591dff2,
+  research/results/probe27_indicators.json (frozen column list) 97bd7aec476a06319419f07ec0d5595b60736b1207c50f32993cb350b6994df2.

@@ -24,15 +24,24 @@ never writes paper.db or live.db, never calls an order endpoint. Not financial a
 
 ## 2. The indicators and their signals (fixed now)
 - **Indicators:** every output column of pandas-ta 0.4.71b0's full study run with `lookahead=False`
-  (`df.ta.study("all", lookahead=False)`; TA-Lib is not installed, so most candlestick patterns are absent), with pandas
-  and numpy pinned to PROBE27's pip freeze. **The column list is frozen from PROBE27's indicators run**
+  (`df.ta.study("all", lookahead=False)`; TA-Lib is not installed, so most candlestick patterns are absent), with every
+  package of PROBE27's run pinned (pandas 3.1.2, numpy 2.2.6, numba 0.61.2, llvmlite 0.44.0, python-dateutil 4.0.0,
+  tqdm 4.70.1, tzdata 2026.6); the code refuses other versions of pandas-ta, pandas and numpy. **The column list is frozen from PROBE27's indicators run**
   (research/results/probe27_indicators.json, its SHA-256 recorded at the freeze): a column whose value at minute k
   differs between the full frame and the frame cut at k (it looks ahead, e.g. a shifted chikou or centred DPO) is
   dropped, and so is a column with fewer than 200 values on 2,000 made-up candles. Each kept column has a class from the
   same run: **level** (in price units: median |x / close - 1| under 0.2), **state** (at most 5 distinct values), or
-  **continuous**.
-- **Computing:** per UTC day, on the one-minute candles from 600 minutes before the day's first window to its last
-  window's minute 5. **Missing candles are never filled or shifted:** no signal when the candle ending at minute k, or
+  **continuous**. PROBE27's run (2,000 made-up candles) made 271 columns: 9 look ahead and 3 are too sparse, so **259
+  columns are kept** (142 continuous, 81 level, 36 state); ZIGZAG* (a repainting pivot indicator; too sparse there
+  anyway) is never kept.
+- **Look-ahead check on market data:** on every asset-day, 4 windows (the first, about a third, about two thirds and
+  the last with full candles) are re-computed on the frame cut at their decision minute; a column any of whose 241
+  values used (minutes k - 240 to k) differs from the full-day frame is recorded in that day's signal file, and a column
+  recorded on any day of either month is left out of the choice, the judgement and the baseline. Choosing waits until
+  both months' signals are saved, so this list is complete before any choice.
+- **Computing:** per UTC day, on the one-minute candles from 840 minutes before the decision minute of the day's first
+  window (600 minutes of warm-up before its 240-minute z history) to its last window's minute 5. A day with more than
+  5% of its windows short of candles (a Coinbase gap) is not saved and is fetched again on a later run (never filled). **Missing candles are never filled or shifted:** no signal when the candle ending at minute k, or
   any of the 240 before it, is missing. A column whose value at a decision minute is missing or not finite gives no
   signal there.
 - **Decision minute k = 5** of each window (the candle ending 5 minutes after it opens), as PLAN27.
@@ -43,6 +52,7 @@ never writes paper.db or live.db, never calls an order endpoint. Not financial a
     is read relative to the price, not as a price.
   - **state:** "up" when x_k > 0 and x_k differs from x at minute k - 1 (a fresh switch to a positive state), "down" when
     x_k < 0 and it differs (fresh switch to a negative state); none otherwise. For 0/1 flags, "up" when it turns 1.
+    Both values must exist (a value after a missing one is not a switch).
   - "Follow" therefore means **a high value predicts up**, not the textbook reading (a high RSI is read as "up", and
     betting against covers the overbought reading). Volatility and volume columns have no natural direction; both
     directions are still tested.
@@ -50,14 +60,15 @@ never writes paper.db or live.db, never calls an order endpoint. Not financial a
 - **Fill and fee (PLAN15/PLAN27):** the chosen side's ask at the close of minute k + 1; no trade when that candle is
   missing, its ask is $1.00, or it does not show 0 < bid < ask. One contract; fee = round up(multiplier x 0.07 x P x
   (1 - P)) to the cent. Profit per contract = (1 if the side won else 0) - P - fee.
-- A **candidate** is (asset, column, direction): about 1,000 candidates. Follow and against are mirror images (their
+- A **candidate** is (asset, column, direction): 1,036 candidates. Follow and against are mirror images (their
   profits sum to minus the spread and two fees), so each column is in effect one two-sided choice.
 
 ## 3. Baseline table (descriptive, every candidate, both periods)
 For every column, asset and period, one row with both directions: trades, days, win rate, average price paid, the
 price's implied win rate, profit per contract, its day-clustered standard error, and the matched-price placebo mean
-(random window-sides at the same prices) as each row's baseline. Published in full (research/results/plan29_baseline.json
-and .md). It is a description, not a finding: with about 1,000 candidates, about 46 will show |t| > 2 by chance alone
+(random window-sides at the same prices) as each row's baseline. Published in full (research/results/plan29_baseline_september.json and
+.md at the choice, plan29_baseline_october.json and .md at the judgement), each row also giving the break-even (price +
+fee). It is a description, not a finding: with about 1,000 candidates, about 46 will show |t| > 2 by chance alone
 (the table says so); September figures of the chosen candidates are biased upward (winner's curse); October figures of
 candidates not chosen are descriptive only and can never seed a new plan on these windows.
 
@@ -65,10 +76,11 @@ candidates not chosen are descriptive only and can never seed a new plan on thes
 - **Choice (screen period only):** for each asset, the 5 candidates with the highest day-clustered t of profit per
   contract, among those with at least 300 trades on at least 20 days. Ties: the larger number of trades, then the column
   name; a candidate whose September trades agree on the side bought in more than 90% of the windows both traded with
-  one already chosen for that asset is skipped (no near-copies such as EMA_10 and SMA_10). The 10 chosen are written to research/results/plan29_chosen.json, with its SHA-256 recorded, before any October
-  outcome is read.
+  one already chosen for that asset is skipped (no near-copies such as EMA_10 and SMA_10). The 10 chosen are written to research/results/plan29_chosen.json, committed in its own run, with
+  its SHA-256 recorded in CHANGELOG.md, before any October outcome is read; the judgement refuses otherwise.
 - **Judgement (confirm period, once):** each chosen candidate's mean profit per contract in October, its standard error
-  clustered by UTC day, t with days - 1 degrees of freedom, one-sided p. **Holm over the 10** at a family-wise 2.5%. A
+  clustered by UTC day, t with days - 1 degrees of freedom, one-sided p. **Holm over the 10** at a family-wise 2.5% (an asset with fewer than 5
+  eligible candidates fills the gap with "not testable" entries, p = 1, so the family stays 10). A
   candidate passes only if all of these hold at its Holm level: the t test; a bootstrap of 2-day blocks of consecutive
   UTC days (50,000 draws, seed 29; quantile ceil(a x 50,000)-th smallest) above zero; PLAN20's Poisson-binomial bound
   (break-even P + fee; necessary only); the mean above zero with the best day left out; and the matched-price placebo of
@@ -92,7 +104,12 @@ biased upward (winner's curse): expect October to be worse than September even f
 This text and research/plan29.py are frozen by SHA-256 in CHANGELOG.md before the first indicator is computed; where
 they differ, the text wins by an amendment recorded before any number.
 
-## 8. Statistics review (2026-12-09, before any indicator on market data)
+## 8. Reviews (2026-12-09, before any indicator on market data)
+Code review: a look-ahead check on market data (section 2), the warm-up stated as the code computes it, baseline files
+named, short days fetched again, the choice's SHA-256 checked against CHANGELOG.md, the Holm family fixed at 10, every
+package pinned.
+
+Statistics review:
 One blocker fixed: look-ahead inside pandas-ta (lookahead=False, a truncation test, look-ahead columns dropped and the
 column list frozen from PROBE27). Also: signals by column class (level, state, continuous) with "follow" defined as
 "high predicts up"; near-copy picks skipped; both directions in one baseline row with a placebo baseline and stronger
