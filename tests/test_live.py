@@ -19,6 +19,8 @@ except ImportError:
 import requests, core, live
 UA="tradebot-paper-research/1.0"
 assert live.LIVE_DB==os.path.join(OUT,"live.db"), live.LIVE_DB
+assert live.LIVE_STRATEGY=="favorites"   # the user's decision of 2026-12-08; the copy tests below run in "copy" mode
+live.LIVE_STRATEGY="copy"
 
 # ---------- keys ----------
 os.makedirs("keys",exist_ok=True)
@@ -714,6 +716,92 @@ assert "demo exchange" in RV.account_block(dict(A,env="demo"),A["ts"],tbl)
 assert "could not be shown" in RV.account_block(dict(A,ts="bad"),time.time(),tbl)   # a damaged file never hides the panel
 assert A["positions"][1]["who"]=="you" and A["positions"][0]["who"] in ("bot","mixed","you")
 print("account snapshot ok")
+
+# ---------- LIVE_STRATEGY "favorites" (the user's decision of 2026-12-08): PLAN25's C rule on a fresh ledger ----------
+import sqlite3 as _sq
+live.LIVE_STRATEGY="favorites"
+FPAPER=os.path.join(OUT,"fav_paper.db"); FLIVE=os.path.join(OUT,"fav_live.db")
+old_paper,old_live=live.PAPER,live.LIVE_DB; live.PAPER,live.LIVE_DB=FPAPER,FLIVE
+fp=_sq.connect(FPAPER)
+fp.executescript("""create table scans(scan_id text, started_ts real, kind text);
+create table decisions(decision_id text, scan_id text, ts real, strategy_id text, ticker text, reason text, side text, day_start_ts real, bid real, ask real);
+create table obs(ticker text, version text, result text);""")
+NOW=time.time()
+def fdec(t,bid,ask,scan="ev1",kind="scan",strategy="forecast_alpha.rain.v3",ts=None,obs=True,started_=False):
+    if not fp.execute("select 1 from scans where scan_id=?",(scan,)).fetchone(): fp.execute("insert into scans values(?,?,?)",(scan,NOW-600,kind))
+    ts=NOW-300 if ts is None else ts
+    fp.execute("insert into decisions values(?,?,?,?,?,?,?,?,?,?)",(t+scan,scan,ts,strategy,t,"INSUFFICIENT_EDGE",None,ts-60 if started_ else ts+8*3600,bid,ask))
+    if obs: fp.execute("insert into obs values(?,?,?)",(t,"v3",None))
+    F.markets[t]=mk(t,bid=bid,ask=ask)
+fdec("KXRAIN-26DEC10-AAA",0.89,0.90)           # YES 90c: a pick
+fdec("KXRAIN-26DEC10-BBB",0.06,0.08)           # NO 94c: a pick
+fdec("KXRAIN-26DEC10-CCC",0.40,0.42)           # no favorite
+fdec("KXRAIN-26DEC10-DDD",0.01,0.02)           # NO 99c: above 97c
+fdec("KXRAIN-26DEC10-EEE",0.10,0.90)           # both sides 90c: skipped
+fdec("KXRAIN-26DEC10-FFF",0.88,0.90,obs=False) # not forecast by v3: never
+fdec("KXRAIN-26DEC10-GGG",0.88,0.90,strategy="maker_spread.rain.v3")
+fdec("KXRAIN-26DEC10-HHH",0.88,0.90,kind="shadow_maker",scan="sm")
+fdec("KXRAIN-26DEC10-III",0.88,0.90,started_=True)
+fdec("KXRAIN-26DEC10-JJJ",0.88,0.90,ts=NOW-13*3600)   # older than the 12-hour window
+for x in ("KKK","LLL","MMM","NNN"): fdec("KXRAIN-26DEC10-"+x,0.89,0.90)   # 6 qualifying in all: only the first 5 by ticker
+fp.commit()
+picks=[r[2] for r in live.fav_rows(0)]
+assert picks==["KXRAIN-26DEC10-AAA","KXRAIN-26DEC10-BBB","KXRAIN-26DEC10-KKK","KXRAIN-26DEC10-LLL","KXRAIN-26DEC10-MMM"], picks
+F.markets["KXRAIN-26DEC10-LLL"]=mk("KXRAIN-26DEC10-LLL",bid=0.91,ask=0.93)   # the price moved up: skipped
+F.markets["KXRAIN-26DEC10-MMM"]=mk("KXRAIN-26DEC10-MMM",bid=0.86,ask=0.88)   # cheaper now: bought at no more than 90c
+settings("demo"); posts0=len(F.posts())
+out,_=run(live.mirror)
+P=F.posts()[posts0:]
+got={b[3]["ticker"]:b[3] for b in P}
+assert set(got)=={"KXRAIN-26DEC10-AAA","KXRAIN-26DEC10-BBB","KXRAIN-26DEC10-KKK","KXRAIN-26DEC10-MMM"}, out
+assert got["KXRAIN-26DEC10-AAA"]["side"]=="bid" and got["KXRAIN-26DEC10-AAA"]["count"]=="1.00" and got["KXRAIN-26DEC10-AAA"]["price"]=="0.9000"
+assert got["KXRAIN-26DEC10-BBB"]["side"]=="ask" and got["KXRAIN-26DEC10-BBB"]["price"]=="0.0600"   # NO at 94c = sell YES at 6c
+assert all(re.fullmatch(r"tb-demo-f\d+-\d+",b["client_order_id"]) for b in got.values())
+fl=_sq.connect(FLIVE)
+st={t:s_ for t,s_ in fl.execute("select ticker,status from orders")}
+assert st["KXRAIN-26DEC10-LLL"]=="skipped" and st["KXRAIN-26DEC10-AAA"]=="executed", st
+assert all(k<0 for (k,) in fl.execute("select paper_id from orders")), "favorites keys are negative decision rowids"
+# never twice: a second run places nothing; a new row for the same ticker in a retried scan adds nothing
+fdec("KXRAIN-26DEC10-NNN",0.89,0.90,scan="ev1-retry")
+fp.commit(); posts1=len(F.posts()); out,_=run(live.mirror); assert len(F.posts())==posts1, out
+# a retried scan that brings a NEW ticker sorting before the bought ones cannot push the evening past 5 orders
+fdec("KXRAIN-26DEC10-AA0",0.89,0.90,scan="ev1-retry")   # LLL was skipped, so 4 sent: this one makes 5
+fp.commit(); posts2=len(F.posts()); out,_=run(live.mirror)
+assert len(F.posts())==posts2+1 and F.posts()[-1][3]["ticker"]=="KXRAIN-26DEC10-AA0", out
+fdec("KXRAIN-26DEC10-AA1",0.89,0.90,scan="ev1-retry2")  # a sixth: the cap holds
+fp.commit(); posts2=len(F.posts()); out,_=run(live.mirror)
+assert len(F.posts())==posts2 and "favorites cap" in out, out
+sent=fl.execute("select count(*) from orders where status not in ('skipped','rejected','not placed')").fetchone()[0]
+assert sent==5, sent
+# a lost live.db: the orders already on Kalshi are seen, nothing is bought twice
+os.rename(FLIVE,FLIVE+".lost"); out,_=run(live.mirror)
+assert len(F.posts())==posts2 and "favorites cap" in out, out   # Kalshi's own order list keeps the cap
+os.remove(FLIVE); os.rename(FLIVE+".lost",FLIVE)
+# place() recomputes the rule: a mismatched side, count or price is refused, and copying paper bets is off
+c_=live.ldb(); cl_,_=live.client(); key=live.fav_rows(0)[0][0]
+for bad in (("KXRAIN-26DEC10-AAA","no",1,90),("KXRAIN-26DEC10-AAA","yes",2,90),("KXRAIN-26DEC10-AAA","yes",1,91),("KXRAIN-26DEC10-AAA","yes",1,80)):
+    try: live.place(cl_,c_,"demo",key,bad[0],bad[1],bad[2],bad[3],"t"); raise AssertionError(bad)
+    except live.ExchangeError as e_: assert "does not match" in str(e_), e_
+try: live.place(cl_,c_,"demo",12345,"KXRAIN-26DEC10-AAA","yes",1,42,"t"); raise AssertionError
+except live.ExchangeError as e_: assert "copying paper trades is off" in str(e_)
+# a live price that fell under 85c is no longer a favorite: skipped (an IOC at the old limit would fill far cheaper)
+fl.execute("delete from orders"); fl.commit(); F.pos.clear(); F.orders.clear()
+for x in ("AAA","BBB","AA0","AA1","KKK","LLL","MMM"): F.markets["KXRAIN-26DEC10-"+x]=mk("KXRAIN-26DEC10-"+x,bid=0.50,ask=0.52)
+out,_=run(live.mirror); assert "no longer a favorite" in out and len(F.posts())==posts2, out
+for x in ("AAA","KKK","LLL","MMM","AA0","AA1"): F.markets["KXRAIN-26DEC10-"+x]=mk("KXRAIN-26DEC10-"+x,bid=0.89,ask=0.90)
+F.markets["KXRAIN-26DEC10-BBB"]=mk("KXRAIN-26DEC10-BBB",bid=0.06,ask=0.08)
+# real money: locked before the unlock (and so after a trial end), nothing is sent in favorites mode either
+fl.execute("delete from orders"); fl.commit()
+settings("prod"); out,_=run(live.mirror); assert "no orders" in out and "locked" in out and len(F.posts())==posts2, out
+settings("demo")
+# the cap and the stops still apply: a $0.50 room leaves every pick skipped
+fl.execute("delete from orders"); fl.commit(); F.pos.clear(); F.orders.clear()
+F.set_total(9.6); pn=len(F.posts()); out,_=run(live.mirror); F.set_total(None)
+assert "no room" in out and len(F.posts())==pn, out
+out,_=run(live.status); assert "strong favorites 85-97c" in out, out
+fl.close(); fp.close(); c_.close()
+live.PAPER,live.LIVE_DB=old_paper,old_live
+print("favorites ok")
 
 # run() checked after every command that paper.db did not change; the fake checked every request's headers and signature
 assert all(r[12] in ("demo","prod") for r in rows())

@@ -2856,3 +2856,23 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   `auto` on the PC, before 2026-12-10 00:50 UTC. Also: registry entry rain.flip_or_favorite.plan25; tests/test_plan25.py in run_all.
 - tests/test_nudge.py: creates its output folder before mkdtemp (it failed under run_all, which hands each test a folder
   that does not exist yet; the watchdog itself was not affected).
+
+## 2026-12-08 (late evening, La Paz) - real money switched to the strong-favorite rule (live.LIVE_STRATEGY = "favorites")
+- User, 22:02: "We need to flip real money to use this strategy instead"; his answers to the question asked in so many
+  words: "Strong favorites 85-97c (Recommended)" and "$1 a bet, at most 5 a night (Recommended)". He was told first that
+  it is untested on new markets (PLAN25 judges it once), that the expected edge is about 0 to +2c a dollar, and that one
+  week of results cannot show an edge.
+- live.py: real orders stop copying the v3 paper bets and buy PLAN25's C picks: from each evening scan's decision rows
+  (paper.db, read-only), the first valid quote per v3-forecast rain market before its day, exactly one side asking 85-97c,
+  at most 5 an evening in (market day, ticker) order; one contract at no more than the scan's ask, immediate-or-cancel,
+  skipped if the price rose or fell under 85c. Every lock, cap and stop is unchanged and runs first (KILL, prod unlock,
+  trial end, unknown outcomes, mismatch, $2.50 daily stop, 25% drawdown end rule, $10 cap, cash, insufficient balance);
+  place() recomputes the pick, the 5-an-evening cap and the stops. Keys: negative 48-bit hashes of the decision_id (live.db's
+  one-order-per-key index); client order ids tb-<env>-f<key>-<ts>, so Kalshi's own order list guards against doubles and
+  keeps the cap after a lost live.db. The no-rain and 6-hour filters apply only to copies. "copy" restores the old path.
+- real_view.py: favorites orders are left out of "paper vs real" (they copy no paper trade); its text updated.
+  CLAUDE.md section 3a: the strategy switch recorded. tests/test_live.py: the copy tests run in "copy" mode; new
+  favorites tests (picks, both-sides skip, retried scans and the cap, lost live.db, price moves, prod locked, room).
+- Code review (agents/code-reviewer.md): no blocker; fixed: the cap counted on sent orders (live.db and Kalshi's own
+  list), the query reaching a week back, the 85c floor at order time, stops() in place(), stable keys, status and
+  dashboard text. Re-review: CONFIRMED. Deployed to the PC with PLAN25 (r105), before the Dec 9 evening scan.

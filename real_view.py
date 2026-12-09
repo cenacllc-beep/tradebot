@@ -380,7 +380,7 @@ BOT = dict(what="The bot's real-money value", all="Since the first real order",
 ACCT = dict(what="The Kalshi account's total", all="Since the first saved reading",
             note='Kalshi&#8217;s own total: cash plus open positions as Kalshi marks them, one point per reading. It includes trades '
                  'made outside the bot; the markers are the bot&#8217;s own bets.')
-NO_ORDERS = '<p class=note>No real orders yet. The first ones appear here after an evening scan copies a paper trade.</p>'
+NO_ORDERS = '<p class=note>No real orders yet. The first ones appear here after an evening scan.</p>'
 KEEP_ALL = 48 * 3600   # account readings: all of the last 48 hours, one an hour before that (as the paper chart's marks)
 
 
@@ -563,7 +563,8 @@ def paper_vs_real(orders, paper):
     """For every market a real order was copied on: the paper trade's result next to the real one's."""
     pid = {t.get("id"): t for t in paper}
     rows, pt, rt = [], 0.0, 0.0
-    for o in sorted((o for o in orders if o["env"] == "prod" and o["status"] not in NOT_SENT and (o.get("fill_count") or 0) > 0),
+    for o in sorted((o for o in orders if o["env"] == "prod" and o["status"] not in NOT_SENT and (o.get("fill_count") or 0) > 0
+                     and not (o.get("paper_id") or 0) < 0),   # favorites orders (negative keys, 2026-12-08) copy no paper trade
                     key=lambda o: o["ts"]):
         t = pid.get(o.get("paper_id"))
         city, side = bet_words(o)
@@ -691,8 +692,8 @@ def section(orders, events, paper, now, killed, stop_date, table, account=None, 
     head = ('<section class="panel real acct" id=real aria-labelledby=real-h><div class=rv-top><h2 id=real-h>Real money on Kalshi</h2>'
             '<span class="rstate %s">%s</span></div>') % (cls, e(lab))
     body = [head, chart(orders, events, now, account, history), tiles(orders, events, now),
-            '<p class=note>%s Orders come only from live.py, which copies the paper bot&#8217;s rain bets after each evening scan, '
-            'within your limits. The headline and chart are Kalshi&#8217;s own figures when a real-exchange snapshot exists; the tiles '
+            '<p class=note>%s Orders come only from live.py after each evening scan, within your limits: since Dec 9, 2026 '
+            '(your decision) it buys strong favorites (85&#8211;97&#162;, one contract, at most 5 an evening) instead of copying the paper bot&#8217;s rain bets. The headline and chart are Kalshi&#8217;s own figures when a real-exchange snapshot exists; the tiles '
             'count only the bot&#8217;s own bets (live.db). Kalshi&#8217;s figures are read every hour, after each scan and settle, and '
             'every 2 minutes while <code>.\\run dashboard live</code> is open.</p>' % e(sent), account_block(account, now, table, history, alert_usd), calendar(orders, now),
             '<h3>Real orders</h3>',
