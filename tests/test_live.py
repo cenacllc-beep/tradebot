@@ -670,7 +670,8 @@ def snap_request(method,url,headers=None,params=None,json=None,timeout=None):
     ep=urlparse(url).path.split("/trade-api/v2",1)[1]
     seen.append((method,ep,dict(params or {})))
     assert method=="GET", "the snapshot only reads"
-    if ep=="/portfolio/balance": return Resp(200,{"balance":815,"balance_dollars":"8.1500","portfolio_value":32,"updated_ts":1})
+    if ep=="/portfolio/balance": return Resp(200,{"balance":815,"balance_dollars":"8.1500","portfolio_value":32,"updated_ts":1,
+                                                 "balance_breakdown":[{"exchange_index":0,"balance":"0.6500"},{"exchange_index":2,"balance":"7.5000"},{"bad":1},{"exchange_index":3,"balance":"nan"}]})
     if ep=="/portfolio/positions":
         return Resp(200,{"market_positions":[{"ticker":bot_t,"position_fp":"2.00","market_exposure_dollars":"0.3200"},
                                              {"ticker":"KXBTC15M-26NOV18-X","position_fp":"-5.00","market_exposure_dollars":"2.5000"},
@@ -691,6 +692,8 @@ assert len(F.posts())==posts_before and open(live.LIVE_DB,"rb").read()==db_befor
 assert all(m=="GET" for m,_,_ in seen)
 A=json.load(open(ACC))
 assert A["ok"] and A["env"]=="prod" and abs(A["cash"]-8.15)<1e-9 and abs(A["portfolio_value"]-0.32)<1e-9, A
+assert A["cash_by_shard"]==[{"exchange_index":"0","cash":0.65},{"exchange_index":"2","cash":7.5}], A["cash_by_shard"] and A["cash_by_shard_check"]=="ok"
+assert "cash by exchange shard (an order spends only its market's shard): 0 $0.65, 2 $7.50" in out, out
 assert [p_["ticker"] for p_ in A["positions"]]==[bot_t,"KXBTC15M-26NOV18-X"], "flat positions are left out"
 assert A["positions"][1]["side"]=="no" and A["positions"][1]["count"]==5.0 and not A["positions"][1]["bot"]
 f_={x["ticker"]:x for x in A["fills"]}

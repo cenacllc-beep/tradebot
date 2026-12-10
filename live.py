@@ -839,6 +839,15 @@ def account_snapshot(cl,c,env,t=None):
     b=cl.get("/portfolio/balance")
     cash=_need(b,"balance","balance")
     pv=b.get("portfolio_value"); pv=None if pv in (None,"") else float(pv)/100   # cents (GetBalanceResponse)
+    shards=[]   # cash per exchange shard: an order spends only its market's shard (Kalshi's insufficient_balance)
+    bd=b.get("balance_breakdown")
+    for x in bd if isinstance(bd,list) else []:
+        try:
+            v=float(x.get("balance"))
+            if x.get("exchange_index") is not None and math.isfinite(v): shards.append(dict(exchange_index=str(x["exchange_index"]),cash=v))
+        except (TypeError,ValueError,AttributeError): pass
+    tot=sum(x["cash"] for x in shards)   # documented as dollars; checked against the total, which is in cents
+    shard_check=None if not shards else "ok" if abs(tot-cash)<=0.02 else "mismatch: shards sum to %.4f, cash $%.2f"%(tot,cash)
     bot=set(r[0] for r in c.execute("select order_id from orders where env=? and order_id is not null",(env,)))
     pos=[]
     for m in _pages(cl,"/portfolio/positions","market_positions",{"limit":1000,"settlement_status":"unsettled"}):
@@ -866,7 +875,7 @@ def account_snapshot(cl,c,env,t=None):
         sets.append(dict(time=x.get("settled_time"),ticker=x.get("ticker"),result=x.get("market_result"),
                          yes=_f(x,"yes_count"),no=_f(x,"no_count"),cost=cost,revenue=rev,fee=_f(x,"fee_cost"),bot=who=="bot",who=who))
     fills.sort(key=lambda r: r["time"] or "",reverse=True); sets.sort(key=lambda r: r["time"] or "",reverse=True)
-    return dict(env=env,ts=t,ok=True,error=None,cash=cash,portfolio_value=pv,positions=pos,fills=fills,settlements=sets,
+    return dict(env=env,ts=t,ok=True,error=None,cash=cash,portfolio_value=pv,cash_by_shard=shards,cash_by_shard_check=shard_check,positions=pos,fills=fills,settlements=sets,
                 days=SNAPSHOT_DAYS)
 def _write_json(path,obj):
     os.makedirs(os.path.dirname(path),exist_ok=True)
@@ -931,6 +940,10 @@ def snapshot(path=None):
     print("live (%s): account snapshot: cash $%.2f, %d open position%s, %d fill%s in %d days (%d not by the bot)"%(
         env,snap["cash"],len(snap["positions"]),"" if len(snap["positions"])==1 else "s",len(snap["fills"]),
         "" if len(snap["fills"])==1 else "s",SNAPSHOT_DAYS,man))
+    if snap.get("cash_by_shard"):
+        print("  cash by exchange shard (an order spends only its market's shard): "+", ".join(
+            "%s $%.2f"%(x["exchange_index"],x["cash"]) for x in snap["cash_by_shard"])+
+            ("" if snap.get("cash_by_shard_check")=="ok" else " (UNITS NOT CONFIRMED: %s)"%snap.get("cash_by_shard_check")))
 def test_connection():
     cl,env=client()
     if cl is None: sys.exit("No key set up for %s yet: run .\\run live setup"%env)

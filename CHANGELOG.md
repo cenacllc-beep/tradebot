@@ -3018,3 +3018,12 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   minutes (about 75 minutes a day, not the 40 assumed) and the 5th day was lost to the step's time limit. Kronos now
   starts no new day after minute 225, so each run saves about 4 days without being cut off; all 122 need about 30 runs
   (roughly a week of back-to-back runs). TimesFM and Chronos are complete (122 of 122).
+- 2026-12-10 ~04:30Z live.py snapshot (read-only): also records Kalshi's cash per exchange shard (GET /portfolio/balance
+  balance_breakdown) in logs\account.json and prints it, with a check that the shards add up to the total cash (the
+  unit is documented as dollars but not yet seen on the real account; a mismatch is printed as "UNITS NOT CONFIRMED").
+  Why: the first favorites night (Dec 9 evening) filled 4 NO bets (CMH 86c, EWR 88c, MIA 85c, NYC 91c), then Kalshi
+  refused the 5th (KXRAIN-26DEC10-TPA YES 94c) with insufficient_balance while total cash read $5.24; Kalshi's docs say
+  an order spends only the cash on its market's exchange shard. Unconfirmed until the breakdown is read. Code review
+  (fresh agent): no blockers; fixed its points (non-finite and index-less entries skipped, sum check, plainer loop).
+  Places nothing, writes nothing to live.db. Also: the earlier "flaky" test_live run used a stale November folder; it
+  passes on fresh folders (6 of 6).
