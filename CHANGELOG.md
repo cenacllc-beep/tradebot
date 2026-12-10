@@ -3032,3 +3032,8 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   CLAUDE.md, registry.py. The PC's copies matched the previous commits; backups in backups\code_pre_r106. New SHA-256
   checked on the PC (live.py 05622beb, test_live 06d872d5, CLAUDE.md 00d1eb42, registry 13992a1b). tests/test_live.py
   passes on the PC's files (bridge shell, Python 3.10). The first Windows run of the new code is the 1:20 AM hourly job.
+- 2026-12-10 05:20Z first Windows run of r106 (hourly, exit 0): cash by exchange shard 0 $0.37, 1 $0.00, 2 $4.88,
+  3 $0.00 (sums to the $5.25 total, so the dollar unit is confirmed). Weather markets are on shard 0 (Kalshi's
+  catch-all); crypto and commodities on shard 2. This explains the Dec 9 TPA insufficient_balance: after the 4 fills
+  only about $0.37 was left on shard 0. Moving cash between shards (or setting a target allocation) is the user's own
+  action in Kalshi; the bot never moves money.
