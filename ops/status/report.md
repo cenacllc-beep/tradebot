@@ -1,19 +1,25 @@
-**Status Report — GitHub Actions Problems**
+**Status Report — 2026-12-10 14:11 UTC**
 
 ---
 
-### 1. `live20.yml` — stale (no run for 6.6 h, schedule allows 3.0 h)
-**Likely cause:** The scheduled trigger didn’t fire. Common reasons: GitHub Actions scheduler delay, workflow file syntax error, or the runner queue was backed up.  
-**Next step:** Open the workflow run history for `live20.yml` and check whether any run is *queued* or *waiting*. If none, manually trigger a run (Actions → live20.yml → “Run workflow”) to verify the workflow still works. If it runs, the scheduler will usually recover on its own.
+### 1. `plan19.yml` — stale (no run for 4.8 h, schedule expects ≤3 h)
+**Likely cause:** The scheduled trigger didn’t fire (cron mis‑fire, runner queue delay, or workflow disabled by mistake).  
+**Next step:** Check the workflow’s “Runs” tab for any pending/queued runs; if none, manually trigger a run to verify the schedule works.
 
 ---
 
 ### 2. `plan24.yml` — failed (latest run)
-**Likely cause:** The `actions/upload-artifact` step failed with  
-`Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.`  
-The path uses `..`, which GitHub Actions rejects. The subsequent git commit/push sequence recovered (rebase + push succeeded), but the job status stays failed because the artifact upload step errored.  
-**Next step:** Edit the workflow file (`.github/workflows/plan24.yml`) and change the `path:` input for `actions/upload-artifact` to an absolute path without `..` — e.g. `${{ github.workspace }}/../plan24_store` or, better, write the store inside `$GITHUB_WORKSPACE` (e.g. `plan24_store`) and reference `path: plan24_store`. Re-run the workflow to confirm the upload succeeds.
+**Likely cause:** Two issues in the same run:  
+- **Artifact upload failed** — the path `/home/runner/work/tradebot/tradebot/../plan24_store` uses `..`, which GitHub Actions no longer allows.  
+- **Git push initially rejected** (concurrent push), but the rebase/retry succeeded; the workflow still marked failed because the upload step errored.  
+**Next step:** Fix the artifact path to be relative to the workspace root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` without `..`), then re‑run the workflow.
 
 ---
 
-**Note:** I cannot see your local PC. If `live20.yml`’s schedule relies on a self-hosted runner that’s offline, that would also explain the stall.
+### 3. `research/data/plan19` — stale (last commit 4.8 h ago, limit 3 h)
+**Likely cause:** The plan19 workflow that commits fresh data hasn’t run (same root cause as #1).  
+**Next step:** Once the plan19 workflow runs successfully (see #1), the data commit will update automatically. No separate action needed.
+
+---
+
+**Note:** I cannot see your local PC; if the plan19 schedule relies on a local trigger or a self‑hosted runner that’s offline, that would also explain the stall.
