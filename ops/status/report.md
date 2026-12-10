@@ -1,18 +1,15 @@
-**Status Report — 2026-12-10**
+**Status Report – 2026-12-10**
 
-### 1. `plan19.yml` — stale (no run for 9.4 h, schedule allows 3 h)
-**Likely cause:** The scheduled trigger didn’t fire (GitHub Actions scheduler delay, mis‑cron, or workflow disabled).  
-**Next step:** Open the workflow file and verify the `on.schedule.cron` expression; then manually trigger a run from the Actions UI to confirm it executes.
+**Problem:** `plan24.yml` failed (run 48436742979)
 
-### 2. `plan24.yml` — failed (latest run)
-**Likely cause:** The `actions/upload-artifact` step received an invalid path:  
-`/home/runner/work/tradebot/tradebot/../plan24_store` — the action rejects `..` relative paths.  
-**Next step:** Edit the workflow to use an absolute path (e.g., `${{ github.workspace }}/../plan24_store` or a path fully inside the workspace) for the `path` input of `actions/upload-artifact`.
+**Likely cause:** The `actions/upload-artifact` step received a path containing `..`:
+```
+/home/runner/work/tradebot/tradebot/../plan24_store
+```
+GitHub Actions rejects artifact paths that use relative `..` traversal. The upload step errored, which caused the workflow to fail even though the later git commit/push/rebase succeeded.
 
-### 3. `research/data/plan19` — stale (last commit 9.4 h ago, limit 3 h)
-**Likely cause:** Direct consequence of problem 1 — the plan19 workflow hasn’t run, so no new data commits.  
-**Next step:** Fix problem 1; the data freshness will recover automatically once the workflow runs again.
+**Suggested next step:** In the workflow file, change the `path` input for `actions/upload-artifact` to an absolute path (e.g., `/home/runner/work/tradebot/plan24_store`) or a workspace-relative path that does not contain `..`. The store directory appears to live one level above the repository checkout, so either:
+- Set `PLAN24_STORE` to an absolute path in the job’s `env`, or
+- Use `${{ runner.temp }}/plan24_store` (or another allowed location) and copy/move the data there before upload.
 
----
-
-**Note:** The git push rejection in the plan24 log was transient (rebase succeeded and push completed). The upload‑artifact path error is the actionable failure. No local PC involvement is visible from here.
+**Note:** The git push/rebase logic recovered cleanly; the only blocker is the artifact upload path. No local PC involvement is needed.
