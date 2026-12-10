@@ -3027,3 +3027,8 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   (fresh agent): no blockers; fixed its points (non-finite and index-less entries skipped, sum check, plainer loop).
   Places nothing, writes nothing to live.db. Also: the earlier "flaky" test_live run used a stale November folder; it
   passes on fresh folders (6 of 6).
+- 2026-12-10 05:10Z r106 deployed to the PC (the user's "Install", after the 1 AM window): live.py (dual-side
+  validation and drift guard on favorites orders; cash per exchange shard in the read-only snapshot), tests/test_live.py,
+  CLAUDE.md, registry.py. The PC's copies matched the previous commits; backups in backups\code_pre_r106. New SHA-256
+  checked on the PC (live.py 05622beb, test_live 06d872d5, CLAUDE.md 00d1eb42, registry 13992a1b). tests/test_live.py
+  passes on the PC's files (bridge shell, Python 3.10). The first Windows run of the new code is the 1:20 AM hourly job.
