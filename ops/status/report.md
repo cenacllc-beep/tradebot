@@ -1,25 +1,31 @@
-**Status Report — 2026-12-10 14:11 UTC**
+**Status Report — GitHub Actions Problems (2026-12-10)**
 
 ---
 
-### 1. `plan19.yml` — stale (no run for 4.8 h, schedule expects ≤3 h)
-**Likely cause:** The scheduled trigger didn’t fire (cron mis‑fire, runner queue delay, or workflow disabled by mistake).  
-**Next step:** Check the workflow’s “Runs” tab for any pending/queued runs; if none, manually trigger a run to verify the schedule works.
+### 1. `plan19.yml` — stale (no run for 8.2 h, schedule 3 h)
+**Likely cause:** The scheduled trigger didn’t fire (cron mis‑fire, runner queue delay, or workflow disabled).  
+**Next step:** Check the workflow’s “Runs” tab for any recent queued/failed runs; if none, manually trigger a run to verify the schedule works.
 
 ---
 
-### 2. `plan24.yml` — failed (latest run)
-**Likely cause:** Two issues in the same run:  
-- **Artifact upload failed** — the path `/home/runner/work/tradebot/tradebot/../plan24_store` uses `..`, which GitHub Actions no longer allows.  
-- **Git push initially rejected** (concurrent push), but the rebase/retry succeeded; the workflow still marked failed because the upload step errored.  
-**Next step:** Fix the artifact path to be relative to the workspace root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` without `..`), then re‑run the workflow.
+### 2. `plan23.yml` — stale (no run for 8.1 h, schedule 3 h)
+**Likely cause:** Same class of issue as plan19 — scheduler or runner didn’t start the job.  
+**Next step:** Same as above: inspect recent runs, then manually trigger to confirm the workflow executes.
 
 ---
 
-### 3. `research/data/plan19` — stale (last commit 4.8 h ago, limit 3 h)
-**Likely cause:** The plan19 workflow that commits fresh data hasn’t run (same root cause as #1).  
-**Next step:** Once the plan19 workflow runs successfully (see #1), the data commit will update automatically. No separate action needed.
+### 3. `plan24.yml` — failed (run 48436742979)
+**Likely cause:** The `actions/upload-artifact` step failed with  
+`Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.`  
+The artifact path uses `..`, which GitHub Actions no longer permits. The subsequent git push/rebase succeeded, but the job fails on the artifact upload.  
+**Next step:** Edit the workflow (or the step that sets `PLAN24_STORE`) to use an absolute path or a path relative to the repository root (e.g., `${{ github.workspace }}/../plan24_store` is still `..`; move the store inside the workspace or use a symlink created in a prior step).
 
 ---
 
-**Note:** I cannot see your local PC; if the plan19 schedule relies on a local trigger or a self‑hosted runner that’s offline, that would also explain the stall.
+### 4. `research/data/plan19` — stale (last commit 8.3 h ago, limit 3 h)
+**Likely cause:** The plan19 workflow (which should commit fresh data) hasn’t run, so no new commits land in this data directory.  
+**Next step:** Fix the plan19 workflow (see #1); once it runs and commits, this data feed will update automatically. If the workflow runs but data still doesn’t commit, check the workflow’s commit/push logic for plan19.
+
+---
+
+**Note:** All issues are on GitHub-hosted runners; nothing here indicates a problem on your local PC.
