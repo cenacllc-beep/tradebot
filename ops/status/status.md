@@ -1,57 +1,75 @@
 # Backup AI status
 
-Generated 2026-12-10 22:08 La Paz (2026-12-11T02:08:13Z UTC). Reads GitHub only; the PC is not reachable from here.
+Generated 2026-12-11 01:38 La Paz (2026-12-11T05:38:23Z UTC). Reads GitHub only; the PC is not reachable from here.
 
-Problems: 1
+Problems: 3
+- plan19.yml: no run for 4.9 h (schedule allows 3.0 h)
 - plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/48436742979)
+- research/data/plan19 last committed 5.2 h ago (limit 3 h)
 
 | Workflow | State | Age (h) | Limit (h) |
 |---|---|---|---|
 | backup-ai.yml | running | 0.0 | 6.0 |
-| live20.yml | running | 1.5 | 3.0 |
-| plan10.yml | manual-only | 648.4 | - |
-| plan11.yml | manual-only | 204.3 | - |
-| plan15.yml | manual-only | 528.4 | - |
-| plan16.yml | manual-only | 518.8 | - |
-| plan17.yml | manual-only | 518.8 | - |
-| plan18.yml | manual-only | 499.1 | - |
-| plan19.yml | ok | 6.5 | 3.0 |
-| plan20.yml | manual-only | 197.0 | - |
-| plan21.yml | ok | 5.1 | 30.0 |
-| plan22.yml | manual-only | 198.2 | - |
-| plan23.yml | running | 2.5 | 3.0 |
-| plan24.yml | failed | 26.0 | 30.0 |
-| plan26.yml | manual-only | 31.5 | - |
-| plan27.yml | running | 0.8 | - |
-| plan28.yml | ok | 11.5 | 28.4 |
-| plan29.yml | manual-only | 31.5 | - |
+| live20.yml | running | 5.0 | 3.0 |
+| plan10.yml | manual-only | 651.9 | - |
+| plan11.yml | manual-only | 207.8 | - |
+| plan15.yml | manual-only | 531.9 | - |
+| plan16.yml | manual-only | 522.3 | - |
+| plan17.yml | manual-only | 522.3 | - |
+| plan18.yml | manual-only | 502.6 | - |
+| plan19.yml | stale | 10.1 | 3.0 |
+| plan20.yml | manual-only | 200.5 | - |
+| plan21.yml | ok | 8.6 | 30.0 |
+| plan22.yml | manual-only | 201.7 | - |
+| plan23.yml | running | 2.2 | 3.0 |
+| plan24.yml | failed | 3.0 | 30.0 |
+| plan26.yml | manual-only | 35.0 | - |
+| plan27.yml | running | 4.3 | - |
+| plan28.yml | ok | 15.0 | 28.4 |
+| plan29.yml | manual-only | 35.0 | - |
 | plan5-lip.yml | disabled | - | - |
-| probe18.yml | manual-only | 529.5 | - |
-| probe19.yml | manual-only | 360.0 | - |
-| probe22.yml | manual-only | 204.3 | - |
-| probe27.yml | manual-only | 36.5 | - |
-| tradebot-scan.yml | ok | 6.2 | 26.5 |
-| tradebot-settle.yml | ok | 18.2 | 26.0 |
-| trial-scan-backstop.yml | ok | 6.6 | 27.0 |
+| probe18.yml | manual-only | 533.0 | - |
+| probe19.yml | manual-only | 363.5 | - |
+| probe22.yml | manual-only | 207.8 | - |
+| probe27.yml | manual-only | 40.0 | - |
+| tradebot-scan.yml | ok | 9.7 | 26.5 |
+| tradebot-settle.yml | ok | 21.7 | 26.0 |
+| trial-scan-backstop.yml | ok | 10.1 | 27.0 |
 
 | Data | State | Newest commit | Age (h) | Limit (h) |
 |---|---|---|---|---|
-| research/data/live20 | ok | 2026-12-11T02:07:08Z | 0.0 | 6 |
-| research/data/plan19 | ok | 2026-12-11T00:25:19Z | 1.7 | 3 |
-| research/data/plan20 | info | 2026-12-02T17:07:15Z | 201.0 | - |
-| research/results | info | 2026-12-11T00:38:56Z | 1.5 | - |
-| trial | ok | 2026-12-10T07:54:13Z | 18.2 | 30 |
+| research/data/live20 | ok | 2026-12-11T05:37:08Z | 0.0 | 6 |
+| research/data/plan19 | stale | 2026-12-11T00:25:19Z | 5.2 | 3 |
+| research/data/plan20 | info | 2026-12-02T17:07:15Z | 204.5 | - |
+| research/results | info | 2026-12-11T00:38:56Z | 5.0 | - |
+| trial | ok | 2026-12-10T07:54:13Z | 21.7 | 30 |
 
 ## Report (model: nvidia/nemotron-3-ultra-550b-a55b; advice only)
 
-**Status Report — plan24.yml (failed)**
+**Status Report — GitHub Actions Problems**
 
-**Problem**  
-The `actions/upload-artifact` step failed with:  
-`Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.`
+---
 
-**Likely cause**  
-The workflow passes a path containing `..` to `actions/upload-artifact`. GitHub Actions rejects any `path` value that uses `..` (or `.`) for security reasons. The store directory lives one level above the repository checkout (`../plan24_store`), so the relative path triggers the error.
+### 1. `plan19.yml` — stale (no run for 4.9 h, schedule allows 3 h)
+**Likely cause:** The scheduled trigger isn’t firing. Common reasons: workflow file has a syntax error in the `on.schedule` cron, the workflow is disabled in the Actions UI, or the repository’s Actions permissions block scheduled runs.  
+**Next step:** Open the workflow in the Actions tab, confirm it’s enabled, and verify the cron expression (e.g., `0 */3 * * *`). If it looks correct, trigger a manual run to see if it executes.
 
-**Suggested next step**  
-Change the `path` input to an absolute path (e.g., `/home/runner/work/tradebot/plan24_store`) or move/copy the store contents into a subdirectory of the workspace (e.g., `${{ github.workspace }}/plan24_store`) before uploading. The rest of the job (data fetch, commit, rebase, push) succeeded, so only the artifact-upload step needs fixing.
+---
+
+### 2. `plan24.yml` — failed (latest run)
+**Likely cause:** The `actions/upload-artifact` step fails because the path uses `..`:
+```
+/home/runner/work/tradebot/tradebot/../plan24_store
+```
+GitHub Actions forbids `..` in artifact paths. The git push initially rejected (concurrent update) but succeeded on retry after rebase — that part recovered.  
+**Next step:** Change the `path` input to an absolute path or a path relative to the workspace root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` won’t work; use a directory inside the workspace or set `working-directory` appropriately).
+
+---
+
+### 3. `research/data/plan19` — stale (last commit 5.2 h ago, limit 3 h)
+**Likely cause:** Direct consequence of Problem 1 — the `plan19` workflow hasn’t run, so no new data commits are produced.  
+**Next step:** Fix Problem 1; once `plan19.yml` runs on schedule, it should commit fresh data and clear this staleness.
+
+---
+
+**Note:** I cannot see your local PC. If the `plan19` schedule works in GitHub but you’re testing locally, ensure you’re not relying on a local scheduler that may be down.
