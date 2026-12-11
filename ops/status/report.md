@@ -1,15 +1,11 @@
-**Status Report – 2026-12-10**
+**Status Report — plan24.yml (failed)**
 
-**Problem:** `plan24.yml` failed (run 48436742979)
+**Problem**  
+The `actions/upload-artifact` step failed with:  
+`Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'. Relative pathing '.' and '..' is not allowed.`
 
-**Likely cause:** The `actions/upload-artifact` step received a path containing `..`:
-```
-/home/runner/work/tradebot/tradebot/../plan24_store
-```
-GitHub Actions rejects artifact paths that use relative `..` traversal. The upload step errored, which caused the workflow to fail even though the later git commit/push/rebase succeeded.
+**Likely cause**  
+The workflow passes a path containing `..` to `actions/upload-artifact`. GitHub Actions rejects any `path` value that uses `..` (or `.`) for security reasons. The store directory lives one level above the repository checkout (`../plan24_store`), so the relative path triggers the error.
 
-**Suggested next step:** In the workflow file, change the `path` input for `actions/upload-artifact` to an absolute path (e.g., `/home/runner/work/tradebot/plan24_store`) or a workspace-relative path that does not contain `..`. The store directory appears to live one level above the repository checkout, so either:
-- Set `PLAN24_STORE` to an absolute path in the job’s `env`, or
-- Use `${{ runner.temp }}/plan24_store` (or another allowed location) and copy/move the data there before upload.
-
-**Note:** The git push/rebase logic recovered cleanly; the only blocker is the artifact upload path. No local PC involvement is needed.
+**Suggested next step**  
+Change the `path` input to an absolute path (e.g., `/home/runner/work/tradebot/plan24_store`) or move/copy the store contents into a subdirectory of the workspace (e.g., `${{ github.workspace }}/plan24_store`) before uploading. The rest of the job (data fetch, commit, rebase, push) succeeded, so only the artifact-upload step needs fixing.
