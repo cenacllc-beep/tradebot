@@ -2,24 +2,25 @@
 
 ---
 
-### 1. `plan19.yml` — stale (no run for 3.5 h, schedule allows 3.0 h)
-**Likely cause:** The scheduled trigger (cron) didn’t fire — either the workflow file’s cron expression is wrong, the workflow was disabled/renamed, or GitHub’s scheduler skipped it.  
-**Next step:** Open the workflow file and verify the `on.schedule.cron` line; then manually trigger a run from the Actions UI to confirm it works.
+### 1. `plan19.yml` — workflow stale (no run for 7 h, schedule expects ≤3 h)
+**Likely cause:** The scheduled trigger didn’t fire (cron mis‑configured, runner queue delay, or workflow disabled).  
+**Next step:** Check the workflow’s `on.schedule` cron expression and verify the workflow is enabled in the Actions tab. If the cron is correct, manually trigger a run to confirm it executes.
 
 ---
 
-### 2. `plan24.yml` — failed (latest run)
-**Likely cause:** Two issues in the same run:
-- **Artifact upload failed:** `actions/upload-artifact` received a path containing `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`), which GitHub now rejects.
-- **Git push conflict:** A concurrent push caused a rejection; the retry-with-rebase succeeded, but the job had already failed from the upload step.  
-**Next step:** Fix the artifact path to be a simple relative path (e.g., `plan24_store` or `../plan24_store` from the repo root) so it contains no `..`. Re-run the workflow.
+### 2. `plan24.yml` — latest run failed
+**Likely cause:** Two issues in the log:
+- **Artifact upload error:** `Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'` — the `actions/upload-artifact` step uses a relative path with `..`, which GitHub Actions forbids.
+- **Git push race:** The push was initially rejected because the remote had new commits; the subsequent rebase + push succeeded, but the job had already failed due to the upload error.
+
+**Next step:** Fix the artifact path to be an absolute path or a path relative to the workspace root (e.g., `${{ github.workspace }}/../plan24_store` won’t work; use a path inside the workspace or set `working-directory` so the path is valid). Re‑run the workflow after the fix.
 
 ---
 
-### 3. `research/data/plan19` — stale (last commit 3.6 h ago, limit 3 h)
-**Likely cause:** This data directory is updated by `plan19.yml`. Since that workflow hasn’t run (problem 1), no new commits landed.  
-**Next step:** Resolving problem 1 will automatically refresh this data. Verify after the next successful `plan19.yml` run.
+### 3. `research/data/plan19` — data stale (last commit 7 h ago, limit 3 h)
+**Likely cause:** The job that commits fresh data (likely the same `plan19.yml` workflow) hasn’t run, so no new data was pushed.  
+**Next step:** Once `plan19.yml` runs successfully (see #1), it should commit updated data and clear this staleness. Verify the workflow’s commit/push step targets `research/data/plan19`.
 
 ---
 
-**Note:** All other jobs and data feeds are healthy. No local PC issues are visible from here.
+**Note:** All diagnostics are based on the GitHub Actions logs and JSON you provided. I cannot see your local PC; if the scheduled runs depend on a local trigger or self‑hosted runner, check that machine’s connectivity and runner status.
