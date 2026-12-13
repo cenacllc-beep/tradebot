@@ -1,23 +1,32 @@
-**Status Report — GitHub Actions Problems**
+**GitHub Actions Status Report — 2026-12-13 09:15 UTC**
 
 ---
 
-### 1. `plan19.yml` — stale (no run for 3.7 h, schedule allows 3.0 h)
-**Likely cause:** The scheduled trigger didn’t fire — possibly the workflow is disabled, the cron expression is wrong, or GitHub’s scheduler skipped it.  
-**Next step:** Open the workflow file and verify it’s enabled and the `on.schedule.cron` is correct. If it looks fine, manually trigger a run from the Actions tab to unblock the data feed.
+### 1. `plan23.yml` — **stale** (no run for 6.4 h, schedule expects ≤3 h)
+**Likely cause**  
+The scheduled trigger didn’t fire. Common reasons:  
+- Workflow file has a syntax error or invalid cron expression.  
+- Repository settings disable Actions or scheduled workflows.  
+- Concurrency/group limits blocked the run.  
+- Runner queue was full at the scheduled times.
+
+**Suggested next step**  
+Open the workflow file in the Actions tab, click “Run workflow” manually once. If it runs, check the cron syntax and repository Actions permissions. If it still doesn’t run, inspect the repository’s Actions settings (Settings → Actions → General) for “Allow scheduled workflows.”
 
 ---
 
-### 2. `plan24.yml` — failed (latest run)
-**Likely cause:** The `actions/upload-artifact` step received a path containing `..` (`/home/runner/work/tradebot/tradebot/../plan24_store`), which the action now rejects. The git push initially failed (race with another commit) but succeeded after rebase — the artifact upload error is the real blocker.  
-**Next step:** Change the `path` input in the upload-artifact step to an absolute path or a path relative to the repository root (e.g., `plan24_store` after copying it into the workspace). Do not use `..`.
+### 2. `plan24.yml` — **failed** (latest run: https://github.com/cenacllc-beep/tradebot/actions/runs/49049749238)
+**Likely cause**  
+The job failed at the **artifact upload** step:  
+```
+Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'.
+Relative pathing '.' and '..' is not allowed.
+```
+GitHub Actions’ `upload-artifact` action rejects paths containing `..`. The workflow then attempted a commit/push, which initially failed due to a race (remote had new commits), but the rebase+retry succeeded. The artifact upload failure is what marked the run red.
+
+**Suggested next step**  
+Edit `plan24.yml` and change the `path` input for `actions/upload-artifact` to an absolute path or a path relative to the workspace root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` resolved via `realpath`). Do **not** use `..` in the pattern. Re-run the workflow to confirm the upload succeeds.
 
 ---
 
-### 3. `research/data/plan19` — stale (last commit 3.7 h ago, limit 3 h)
-**Likely cause:** Direct consequence of problem 1 — the plan19 workflow hasn’t run, so it hasn’t committed fresh data.  
-**Next step:** Fix problem 1; the data freshness will recover automatically on the next successful run.
-
----
-
-**Note:** I cannot see your local PC. If the plan19 workflow is manually triggered from your machine, check that your scheduler/cron is still active.
+**Note**: I cannot see your local PC; if either workflow depends on local files or secrets not present in the runner, that would also cause failures, but the logs above point to the two issues described.
