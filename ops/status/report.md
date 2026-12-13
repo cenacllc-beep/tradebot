@@ -1,32 +1,21 @@
-**GitHub Actions Status Report — 2026-12-13 09:15 UTC**
+**plan24.yml – failed run**
 
----
+**1. Artifact upload uses an invalid path**  
+`actions/upload-artifact` received `path: /home/runner/work/tradebot/tradebot/../plan24_store`. GitHub Actions forbids `..` in the path pattern, so the upload step errors out and fails the job.
 
-### 1. `plan23.yml` — **stale** (no run for 6.4 h, schedule expects ≤3 h)
-**Likely cause**  
-The scheduled trigger didn’t fire. Common reasons:  
-- Workflow file has a syntax error or invalid cron expression.  
-- Repository settings disable Actions or scheduled workflows.  
-- Concurrency/group limits blocked the run.  
-- Runner queue was full at the scheduled times.
+*Next step:* Change the workflow to use an absolute path (e.g. `${{ github.workspace }}/../plan24_store` resolved to a clean absolute path) or copy the store into `$GITHUB_WORKSPACE/plan24_store` before uploading.
 
-**Suggested next step**  
-Open the workflow file in the Actions tab, click “Run workflow” manually once. If it runs, check the cron syntax and repository Actions permissions. If it still doesn’t run, inspect the repository’s Actions settings (Settings → Actions → General) for “Allow scheduled workflows.”
+**2. Git push initially rejected (race with another runner)**  
+The first `git push` was rejected because the remote had new commits. The workflow’s retry loop (`git pull --rebase` then push) succeeded on the second attempt, so this is transient.
 
----
+*Next step:* No code change needed; the existing retry logic handled it. If it happens often, consider adding a short random sleep before the first push to reduce collisions.
 
-### 2. `plan24.yml` — **failed** (latest run: https://github.com/cenacllc-beep/tradebot/actions/runs/49049749238)
-**Likely cause**  
-The job failed at the **artifact upload** step:  
-```
-Invalid pattern '/home/runner/work/tradebot/tradebot/../plan24_store'.
-Relative pathing '.' and '..' is not allowed.
-```
-GitHub Actions’ `upload-artifact` action rejects paths containing `..`. The workflow then attempted a commit/push, which initially failed due to a race (remote had new commits), but the rebase+retry succeeded. The artifact upload failure is what marked the run red.
+**3. Data download incomplete**  
+Log shows `still to fetch: {"market_days": 80, "metar_files": 68}`. The run ended with 80 market-days and 68 metar files not yet retrieved.
 
-**Suggested next step**  
-Edit `plan24.yml` and change the `path` input for `actions/upload-artifact` to an absolute path or a path relative to the workspace root (e.g., `plan24_store` or `${{ github.workspace }}/../plan24_store` resolved via `realpath`). Do **not** use `..` in the pattern. Re-run the workflow to confirm the upload succeeds.
+*Next step:* Re-run the workflow (or wait for the next scheduled run) to pick up the remaining files. If the gap persists, check the downloader’s rate-limit handling or source availability.
 
----
+**4. Node.js 20 deprecation warning**  
+Only a warning; the action still runs on Node 24. No functional impact.
 
-**Note**: I cannot see your local PC; if either workflow depends on local files or secrets not present in the runner, that would also cause failures, but the logs above point to the two issues described.
+*Next step:* Update `actions/upload-artifact` to a newer version that supports Node 20+ when convenient.
