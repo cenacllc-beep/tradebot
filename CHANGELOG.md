@@ -3059,3 +3059,27 @@ invalid checkpoints so an older valid artifact can be recovered. The new wrapper
 is not proof of actual GitHub upload/restoration; runtime acceptance stays open.
 No workflow dispatch, data collection, main update or trading action was performed
 while preparing this candidate.
+
+
+## PLAN24 persistence review follow-up, 2026-12-14T16:58:03.864692+00:00
+
+Independent archive review reproduced corrupt inner gzip DEFLATE stopping
+restoration despite an older valid checkpoint. The wrapper now rejects
+decompression and malformed-record errors per artifact and tries older valid
+store/signals artifacts; API transport failures still stop restoration. The
+reviewer confirmed the corrupt newest artifact is rejected and the older one
+restored using the frozen coverage reader, without network access.
+
+After draft publication, GitHub run 49339195846 rejected the workflow before
+any job ran: runner.temp is unavailable in job-level env. Both mirrors now
+initialize PLAN24_STORE from quoted RUNNER_TEMP through GITHUB_ENV in the first
+step, without creating the restore destination. Guards, events, pins, retention
+and concurrency are unchanged. Run: https://github.com/cenacllc-beep/tradebot/actions/runs/49339195846
+
+Both independent reviewers accepted the corrected executable candidate. The
+complete synthetic persistence suite passed 49 tests with zero failures, errors,
+skips or network attempts before this documentation-only append. Its receipt
+is retained unchanged; executable, workflow, test and operations-doc hashes
+remain exactly as tested. No test rerun is claimed for this append. Real GitHub
+artifact upload and subsequent verified restoration remain an open runtime
+acceptance gate; no research collection or scoring was run for this correction.

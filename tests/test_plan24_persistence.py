@@ -10,7 +10,9 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import stat
@@ -694,7 +696,6 @@ class ContractTests(unittest.TestCase):
     def test_workflow_mirrors_canonical_paths_guards_and_pins(self):
         active = (ROOT / ".github/workflows/plan24.yml").read_text()
         self.assertEqual(active, (ROOT / "cloud/workflows/plan24.yml").read_text())
-        self.assertIn("PLAN24_STORE: " + chr(36) + "{{ runner.temp }}/plan24_store", active)
         self.assertNotIn(chr(36) + "{{ github.workspace }}/../", active)
         self.assertEqual(active.count("if-no-files-found: error"), 2)
         self.assertIn("include-hidden-files: true", active)
@@ -709,6 +710,46 @@ class ContractTests(unittest.TestCase):
                      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
                      "--budget-minutes 300 --final", "17 9 * * *"):
             self.assertIn(text, active)
+
+    def test_job_environment_uses_only_available_expression_contexts(self):
+        # GitHub's jobs.<job_id>.env context table excludes runner and steps:
+        # https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability
+        allowed = {"github", "needs", "strategy", "matrix", "vars", "secrets", "inputs"}
+        def validate(source):
+            block = re.search(r"(?ms)^    env:\n(.*?)^    steps:\n", source)
+            self.assertIsNotNone(block, "PLAN24 job environment block is missing")
+            used = set()
+            for expression in re.findall(r"\$\{\{(.*?)\}\}", block.group(1), re.S):
+                unquoted = re.sub(r"'(?:[^']|'')*'", "", expression)
+                used.update(re.findall(r"(?<![\w.])([A-Za-z_]\w*)\s*(?:\.|\[)", unquoted))
+            if used - allowed:
+                raise ValueError("unavailable job environment contexts: " + ", ".join(sorted(used - allowed)))
+        active = (ROOT / ".github/workflows/plan24.yml").read_text()
+        validate(active)
+        for context_name in ("runner", "steps", "env"):
+            invalid = active.replace("    env:\n", "    env:\n      BAD: " + chr(36)
+                                     + "{{ " + context_name + ".temp }}/plan24_store\n", 1)
+            with self.subTest(context=context_name):
+                with self.assertRaisesRegex(ValueError, context_name):
+                    validate(invalid)
+
+    def test_runner_store_environment_is_initialized_before_use_without_creating_store(self):
+        active = (ROOT / ".github/workflows/plan24.yml").read_text()
+        setup = re.search(r"(?m)^      - name: Set the PLAN24 store path\n        run: (.+)$", active)
+        self.assertIsNotNone(setup)
+        self.assertLess(setup.start(), active.index("python tools/plan24_persistence.py"))
+        self.assertLess(setup.start(), active.index("- name: Run the stage"))
+        self.assertNotIn("PLAN24_STORE:", active[:setup.start()])
+        with tempfile.TemporaryDirectory(prefix="runner temp ") as temporary:
+            runner_temp = Path(temporary)
+            environment_file = runner_temp / "github env"
+            environment_file.touch()
+            result = subprocess.run(["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", setup.group(1)],
+                                    env=dict(os.environ, RUNNER_TEMP=str(runner_temp), GITHUB_ENV=str(environment_file)),
+                                    check=True, capture_output=True, text=True)
+            self.assertEqual(result.stdout, "")
+            self.assertEqual(environment_file.read_text(), "PLAN24_STORE=" + str(runner_temp / "plan24_store") + "\n")
+            self.assertFalse((runner_temp / "plan24_store").exists())
 
     def test_frozen_source_identity_and_python38_syntax(self):
         self.assertEqual(M.frozen_identity(ROOT), M.file_sha(ROOT / M.IDENTITY))

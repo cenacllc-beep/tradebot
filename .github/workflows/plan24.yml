@@ -46,11 +46,12 @@ jobs:
     timeout-minutes: 340
     env:
       STAGE: ${{ github.event_name == 'schedule' && 'daily' || inputs.stage }}
-      PLAN24_STORE: ${{ runner.temp }}/plan24_store
       TZ: UTC
       PYTHONIOENCODING: utf-8
       LOCK: research/data/plan24/requirements.lock
     steps:
+      - name: Set the PLAN24 store path
+        run: printf 'PLAN24_STORE=%s/plan24_store\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
         with:
           ref: main

@@ -8,8 +8,10 @@ group. It has no broker operation.
 
 ## Store and evidence
 
-PLAN24_STORE is the canonical plan24_store directory under runner.temp. Both
-workflow copies are identical. The plan24-store upload includes hidden files and
+PLAN24_STORE is the canonical plan24_store directory under runner.temp. The first
+step exports the RUNNER_TEMP path through GITHUB_ENV before any helper or stage;
+the runner context is unavailable in job-level env. Both workflow copies are
+identical. The plan24-store upload includes hidden files and
 treats an absent store as an error. A present signals file also requires a
 successful plan24-signals upload. A failed or missing upload never authorizes
 repository counts.
