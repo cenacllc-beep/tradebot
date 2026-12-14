@@ -3037,3 +3037,25 @@ unfamiliar codebase ... do not change functionality. only upgrade the code quali
   catch-all); crypto and commodities on shard 2. This explains the Dec 9 TPA insufficient_balance: after the 4 fills
   only about $0.37 was left on shard 0. Moving cash between shards (or setting a target allocation) is the user's own
   action in Kalshi; the bot never moves money.
+
+
+## PLAN24 persistence correction candidate, 2026-12-14T16:33:21.389977+00:00
+
+Prepared an isolated correction for the rejected parent-segment artifact path and
+counts publication after failed upload. Both PLAN24 workflow copies use
+runner.temp/plan24_store, fail on absent expected artifacts, and call the new
+tools/plan24_persistence.py wrapper for complete artifact inventory, provenance
+and checksum validation, atomic restoration, partial checkpoint preservation,
+verified upload and exact stage-specific publication. Failed probe receipts remain
+once-only; failed collection checkpoints cannot publish durable counts.
+The frozen collector, plan, original tests, statistical rules, action pins,
+retention, schedule, provider and trading safeguards are unchanged.
+
+Added synthetic regression tests in tests/test_plan24_persistence.py and the
+operations contract in docs/PLAN24_PERSISTENCE.md. Independent review specifically
+requested exact signal/result byte binding and exact staging/rebase validation;
+those protections are included. Corrupt nested payload errors are classified as
+invalid checkpoints so an older valid artifact can be recovered. The new wrapper
+is not proof of actual GitHub upload/restoration; runtime acceptance stays open.
+No workflow dispatch, data collection, main update or trading action was performed
+while preparing this candidate.
