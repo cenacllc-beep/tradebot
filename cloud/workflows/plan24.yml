@@ -13,8 +13,9 @@
 # daily (markets + download, resumable, 300-minute budget; failures are tried again on every later run) -> final
 # (one last download pass after 2027-03-03, once February's METAR is out; what still fails is stored missing) ->
 # signals (once) -> score (once, from 2027-03-08).
-# Recovery of a lost store (artifact expired or deleted): run daily until "still to fetch" is all zero (everything is
-# downloaded again), then final, then signals: the signals are kept only if their SHA-256 equals the committed one.
+# Recovery: inventory all runs/artifacts first and restore the newest verified checkpoint. Only a complete,
+# successful inventory with no valid checkpoint admits the existing frozen daily recovery; report historical
+# counts and rejected/missing artifacts explicitly. API errors never become an empty-store recovery.
 # Packages, runner only: eccodes, eccodeslib and numpy pinned exactly. Their dependencies (attrs, cffi, findlibs,
 # pycparser, eckitlib, ...) are pinned through research/data/plan24/requirements.lock: the first install (the probe)
 # writes `pip freeze` there and every later run installs exactly that list with --no-deps and then `pip check`.
@@ -45,11 +46,12 @@ jobs:
     timeout-minutes: 340
     env:
       STAGE: ${{ github.event_name == 'schedule' && 'daily' || inputs.stage }}
-      PLAN24_STORE: ${{ github.workspace }}/../plan24_store
       TZ: UTC
       PYTHONIOENCODING: utf-8
       LOCK: research/data/plan24/requirements.lock
     steps:
+      - name: Set the PLAN24 store path
+        run: printf 'PLAN24_STORE=%s/plan24_store\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
         with:
           ref: main
@@ -97,42 +99,17 @@ jobs:
             git ls-files --error-unmatch "$s" >/dev/null 2>&1 || { echo "$s is not committed: run signals first"; exit 1; }
             git diff --quiet HEAD -- "$s" || { echo "$s differs from the commit: stopping"; exit 1; }
           fi
-      - name: Restore the store and the signals (artifacts of this workflow's runs on main in this repository only)
+      - name: Restore a verified checkpoint from this workflow's main runs
+        id: restore
         if: env.STAGE == 'daily' || env.STAGE == 'final' || env.STAGE == 'signals' || env.STAGE == 'score'
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          REPO_ID: ${{ github.repository_id }}
-        run: |
-          mkdir -p "$PLAN24_STORE"
-          runs=$(gh api "repos/$REPO/actions/workflows/plan24.yml/runs?branch=main&per_page=100" \
-                 --jq ".workflow_runs[] | select(.head_branch == \"main\" and .head_repository.id == $REPO_ID and .repository.id == $REPO_ID and .event != \"pull_request\" and .event != \"pull_request_target\" and .id != ${{ github.run_id }}) | .id")
-          latest() {   # newest unexpired artifact named $1 among those runs (the API lists runs newest first)
-            for r in $runs; do
-              a=$(gh api "repos/$REPO/actions/runs/$r/artifacts?name=$1" --jq '[.artifacts[] | select(.expired == false)] | first | .id // empty')
-              if [ -n "$a" ]; then echo "$a"; return; fi
-            done
-          }
-          id=$(latest plan24-store)
-          if [ -n "$id" ]; then
-            gh api "repos/$REPO/actions/artifacts/$id/zip" > "$RUNNER_TEMP/store.zip"
-            unzip -q -o "$RUNNER_TEMP/store.zip" -d "$PLAN24_STORE"
-            echo "store restored from artifact $id"
-          elif git ls-files --error-unmatch research/data/plan24/counts.json >/dev/null 2>&1; then
-            echo "WARNING: no plan24-store artifact although work was done before (expired or deleted)."
-            echo "Recovery: this and later daily runs download everything again; then final, then signals (kept only if"
-            echo "they reproduce the committed SHA-256)."
-          else
-            echo "no store yet: first daily run"
-          fi
-          if [ ! -f "$PLAN24_STORE/signals.json.gz" ]; then
-            sid=$(latest plan24-signals)
-            if [ -n "$sid" ]; then
-              gh api "repos/$REPO/actions/artifacts/$sid/zip" > "$RUNNER_TEMP/signals.zip"
-              unzip -q -o "$RUNNER_TEMP/signals.zip" -d "$PLAN24_STORE"
-              echo "signals restored from artifact $sid"
-            fi
-          fi
+        run: python tools/plan24_persistence.py restore --receipt "$RUNNER_TEMP/plan24-restore.json"
+      - name: Record the exact stage inputs before package installation or execution
+        if: env.STAGE != 'status'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/plan24_persistence.py begin --receipt "$RUNNER_TEMP/plan24-stage.json"
       - name: Install the pinned packages (runner only)
         if: env.STAGE == 'probe' || env.STAGE == 'daily' || env.STAGE == 'final'
         # ecCodes as PLAN10 pinned it (PyPI, checked 2026-11-13): eccodes 2.50.0 with its Linux library eccodeslib
@@ -152,49 +129,72 @@ jobs:
             || { echo "the lock does not hold the pinned top-level versions"; exit 1; }
           python -c "import eccodes; print('ecCodes API', eccodes.codes_get_api_version())"
       - name: Run the stage
+        id: stage
         run: |
+          if [ "$STAGE" != status ]; then
+            python tools/plan24_persistence.py start --receipt "$RUNNER_TEMP/plan24-stage.json"
+          fi
           case "$STAGE" in
             daily) python research/plan24.py markets && python research/plan24.py download --budget-minutes 300 ;;
             final) python research/plan24.py markets && python research/plan24.py download --budget-minutes 300 --final ;;
             freeze|probe|signals|score|status) python research/plan24.py "$STAGE" ;;
             *) echo "unknown stage $STAGE"; exit 1 ;;
           esac
-      - name: Keep the workflow store (artifact, renewed by every run)
-        if: always() && (env.STAGE == 'daily' || env.STAGE == 'final' || env.STAGE == 'signals' || env.STAGE == 'score')
+      - name: Seal fresh complete or explicitly partial checkpoint evidence
+        id: seal
+        if: ${{ always() && !cancelled() && steps.stage.outputs.started == 'true' && steps.restore.outcome == 'success' }}
+        env:
+          STAGE_OUTCOME: ${{ steps.stage.outcome }}
+        run: python tools/plan24_persistence.py seal --receipt "$RUNNER_TEMP/plan24-stage.json" --outcome "$STAGE_OUTCOME"
+      - name: Keep the workflow store (artifact, renewed by every valid checkpoint)
+        id: store_upload
+        if: ${{ always() && !cancelled() && steps.seal.outcome == 'success' && steps.seal.outputs.ready == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
           name: plan24-store
           path: ${{ env.PLAN24_STORE }}
           retention-days: 90
-          if-no-files-found: ignore
+          if-no-files-found: error
           include-hidden-files: true
-      - name: Keep the signals file as its own artifact
-        if: always() && (env.STAGE == 'signals' || env.STAGE == 'score')
+      - name: Keep the signals file as its own required artifact when present
+        id: signals_upload
+        if: ${{ always() && !cancelled() && steps.seal.outcome == 'success' && steps.seal.outputs.signals_required == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
           name: plan24-signals
           path: ${{ env.PLAN24_STORE }}/signals.json.gz
           retention-days: 90
-          if-no-files-found: ignore
+          if-no-files-found: error
+      - name: Verify uploaded artifact metadata, ZIP digest and restored checkpoint bytes
+        id: durable
+        if: ${{ always() && !cancelled() && steps.store_upload.outcome == 'success' && (steps.seal.outputs.signals_required != 'true' || steps.signals_upload.outcome == 'success') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STORE_ARTIFACT_ID: ${{ steps.store_upload.outputs.artifact-id }}
+          STORE_ARTIFACT_DIGEST: ${{ steps.store_upload.outputs.artifact-digest }}
+          SIGNALS_ARTIFACT_ID: ${{ steps.signals_upload.outputs.artifact-id }}
+          SIGNALS_ARTIFACT_DIGEST: ${{ steps.signals_upload.outputs.artifact-digest }}
+        run: python tools/plan24_persistence.py verify-upload --receipt "$RUNNER_TEMP/plan24-stage.json" --proof "$RUNNER_TEMP/plan24-upload.json"
+      - name: Admit only stage-specific metadata backed by verified persistence
+        id: publication
+        if: ${{ always() && !cancelled() && steps.stage.outputs.started == 'true' && env.STAGE != 'status' }}
+        env:
+          STAGE_OUTCOME: ${{ steps.stage.outcome }}
+        run: python tools/plan24_persistence.py publish --receipt "$RUNNER_TEMP/plan24-stage.json" --outcome "$STAGE_OUTCOME" --proof "$RUNNER_TEMP/plan24-upload.json" --publication "$RUNNER_TEMP/plan24-publication.json"
       - name: Save research/results/plan24* and research/data/plan24/ in the repository (and nothing else)
-        if: always() && env.STAGE != 'status'
+        if: ${{ always() && !cancelled() && steps.publication.outcome == 'success' && steps.publication.outputs.allowed == 'true' }}
         run: |
-          others=$(git status --porcelain --untracked-files=all | grep -v -E '^.. "?research/(results/plan24|data/plan24/)' || true)
-          if [ -n "$others" ]; then echo "refusing to commit: files outside research/results/plan24* and research/data/plan24/ changed:"; echo "$others"; exit 1; fi
-          big=$(find research/results research/data -path 'research/results/plan24*' -type f -size +5M -o -path 'research/data/plan24/*' -type f -size +5M)
-          if [ -n "$big" ]; then echo "refusing to commit files over 5 MB:"; echo "$big"; exit 1; fi
-          grib=$(find research -path '*plan24*' -type f \( -name '*.grib2' -o -name '*.grib2.gz' -o -name '*.json.gz' \) 2>/dev/null || true)
-          if [ -n "$grib" ]; then echo "refusing to commit radar files or store data:"; echo "$grib"; exit 1; fi
-          find research/results research/data -path 'research/results/plan24*' -name '*.tmp' -type f -delete -o -path 'research/data/plan24/*' -name '*.tmp' -type f -delete
           git config user.name "tradebot-runner"
           git config user.email "tradebot-runner@users.noreply.github.com"
-          git add -A -- 'research/results/plan24*'
-          if [ -d research/data/plan24 ]; then git add -A -f -- research/data/plan24; fi
-          git diff --cached --name-only | grep -v -E '^research/(results/plan24|data/plan24/)' && { echo "refusing: staged files outside research/results/plan24* and research/data/plan24/"; exit 1; }
-          git commit -m "PLAN24 $STAGE $(date -u +%FT%H:%MZ)" || { echo "nothing new"; exit 0; }
+          python tools/plan24_persistence.py stage-git --receipt "$RUNNER_TEMP/plan24-stage.json" --publication "$RUNNER_TEMP/plan24-publication.json"
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -m "PLAN24 $STAGE $(date -u +%FT%H:%MZ)"
           for i in 1 2 3 4 5 6; do
+            python tools/plan24_persistence.py check-commit --receipt "$RUNNER_TEMP/plan24-stage.json" --publication "$RUNNER_TEMP/plan24-publication.json"
             git push origin HEAD:main && exit 0
             sleep $((i * 10))
-            git pull --rebase origin main || { git rebase --abort 2>/dev/null || true; }
+            git fetch origin main
+            python tools/plan24_persistence.py check-rebase --receipt "$RUNNER_TEMP/plan24-stage.json" --publication "$RUNNER_TEMP/plan24-publication.json"
+            git rebase origin/main || { git rebase --abort 2>/dev/null || true; exit 1; }
           done
           exit 1
