@@ -1,53 +1,71 @@
 # Backup AI status
 
-Generated 2026-12-15 15:57 La Paz (2026-12-15T19:57:06Z UTC). Reads GitHub only; the PC is not reachable from here.
+Generated 2026-12-15 19:27 La Paz (2026-12-15T23:27:10Z UTC). Reads GitHub only; the PC is not reachable from here.
 
-Problems: 1
+Problems: 3
+- plan19.yml: no run for 5.3 h (schedule allows 3.0 h)
 - plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/49481295628)
+- research/data/plan19 last committed 5.4 h ago (limit 3 h)
 
 | Workflow | State | Age (h) | Limit (h) |
 |---|---|---|---|
 | backup-ai.yml | running | 0.0 | 6.0 |
-| live20.yml | running | 0.5 | 3.0 |
-| plan10.yml | manual-only | 762.2 | - |
-| plan11.yml | manual-only | 318.1 | - |
-| plan15.yml | manual-only | 642.2 | - |
-| plan16.yml | manual-only | 632.6 | - |
-| plan17.yml | manual-only | 632.6 | - |
-| plan18.yml | manual-only | 613.0 | - |
-| plan19.yml | ok | 7.3 | 3.0 |
-| plan20.yml | manual-only | 310.8 | - |
-| plan21.yml | ok | 20.9 | 30.0 |
-| plan22.yml | manual-only | 312.0 | - |
-| plan23.yml | running | 1.5 | 3.0 |
-| plan24.yml | failed | 13.3 | 30.0 |
-| plan26.yml | manual-only | 145.3 | - |
-| plan27.yml | manual-only | 29.3 | - |
-| plan28.yml | ok | 0.3 | 28.4 |
-| plan29.yml | manual-only | 145.3 | - |
+| live20.yml | running | 4.0 | 3.0 |
+| plan10.yml | manual-only | 765.7 | - |
+| plan11.yml | manual-only | 321.6 | - |
+| plan15.yml | manual-only | 645.7 | - |
+| plan16.yml | manual-only | 636.1 | - |
+| plan17.yml | manual-only | 636.1 | - |
+| plan18.yml | manual-only | 616.5 | - |
+| plan19.yml | stale | 10.8 | 3.0 |
+| plan20.yml | manual-only | 314.3 | - |
+| plan21.yml | ok | 24.4 | 30.0 |
+| plan22.yml | manual-only | 315.5 | - |
+| plan23.yml | running | 5.0 | 3.0 |
+| plan24.yml | failed | 16.8 | 30.0 |
+| plan26.yml | manual-only | 148.8 | - |
+| plan27.yml | manual-only | 32.8 | - |
+| plan28.yml | ok | 3.8 | 28.4 |
+| plan29.yml | manual-only | 148.8 | - |
 | plan5-lip.yml | disabled | - | - |
-| probe18.yml | manual-only | 643.4 | - |
-| probe19.yml | manual-only | 473.8 | - |
-| probe22.yml | manual-only | 318.1 | - |
-| probe27.yml | manual-only | 150.2 | - |
-| tradebot-scan.yml | ok | 0.1 | 26.5 |
-| tradebot-settle.yml | ok | 5.5 | 26.0 |
-| trial-scan-backstop.yml | ok | 5.5 | 27.0 |
+| probe18.yml | manual-only | 646.9 | - |
+| probe19.yml | manual-only | 477.3 | - |
+| probe22.yml | manual-only | 321.7 | - |
+| probe27.yml | manual-only | 153.8 | - |
+| tradebot-scan.yml | ok | 3.0 | 26.5 |
+| tradebot-settle.yml | ok | 9.0 | 26.0 |
+| trial-scan-backstop.yml | ok | 3.1 | 27.0 |
 
 | Data | State | Newest commit | Age (h) | Limit (h) |
 |---|---|---|---|---|
-| research/data/live20 | ok | 2026-12-15T19:56:38Z | 0.0 | 6 |
-| research/data/plan19 | ok | 2026-12-15T18:05:19Z | 1.9 | 3 |
-| research/data/plan20 | info | 2026-12-02T17:07:15Z | 314.8 | - |
-| research/results | info | 2026-12-15T16:28:15Z | 3.5 | - |
-| trial | ok | 2026-12-15T14:25:17Z | 5.5 | 30 |
+| research/data/live20 | ok | 2026-12-15T23:26:09Z | 0.0 | 6 |
+| research/data/plan19 | stale | 2026-12-15T18:05:19Z | 5.4 | 3 |
+| research/data/plan20 | info | 2026-12-02T17:07:15Z | 318.3 | - |
+| research/results | info | 2026-12-15T16:28:15Z | 7.0 | - |
+| trial | ok | 2026-12-15T14:25:17Z | 9.0 | 30 |
 
 ## Report (model: nvidia/nemotron-3-ultra-550b-a55b; advice only)
 
-**plan24.yml – failed run**
+**Status Report — 2026-12-15 23:27 UTC**
 
-**Likely cause**  
-The `verify-upload` step runs immediately after the artifact upload completes, but GitHub’s artifact service hasn’t yet made the new artifact visible to the API. The upload returns success (artifact ID 16868829010), yet the subsequent verification call gets HTTP 404 “artifact no longer available.” This is a known race condition in GitHub Actions when upload and verification are back-to-back.
+---
 
-**Suggested next step**  
-Add a short retry/backoff (e.g., 5–10 seconds with a few retries) in `tools/plan24_persistence.py verify-upload` before it calls the GitHub API, or insert a `sleep` step in the workflow between upload and verification. This is a workflow/tooling fix—nothing on your local machine.
+### 1. `plan19.yml` — stale (no run for 5.3 h, schedule allows 3 h)
+**Likely cause:** The scheduled trigger (cron) didn’t fire — either the workflow file was edited and the schedule removed/changed, or GitHub Actions delayed the run.  
+**Next step:** Open the workflow file in the repo and confirm the `on.schedule.cron` line is present and correct; then manually trigger a run from the Actions tab to unblock the pipeline.
+
+---
+
+### 2. `plan24.yml` — failed (latest run)
+**Likely cause:** The artifact uploaded successfully (`plan24-store.zip`, 3.7 MB), but the subsequent `verify-upload` step couldn’t locate it — GitHub returned **HTTP 404 “ArtifactGone”** when the script tried to read the artifact back. This is a known intermittent GitHub Actions artifact latency issue.  
+**Next step:** Re-run the failed workflow from the Actions UI; the artifact will be recreated and the verify step usually succeeds on retry.
+
+---
+
+### 3. `research/data/plan19` — stale (last commit 5.4 h ago, limit 3 h)
+**Likely cause:** This data directory is updated by the `plan19.yml` workflow. Since that workflow hasn’t run (see #1), no new commit was pushed.  
+**Next step:** Fix #1 first; once `plan19.yml` runs successfully it will commit fresh data and this staleness will clear automatically.
+
+---
+
+**Note:** I cannot see your local machine — if the cron schedule was edited locally but not pushed, that would also explain #1 and #3.
