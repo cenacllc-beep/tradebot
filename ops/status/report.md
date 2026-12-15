@@ -1,23 +1,23 @@
-**Status Report — 2026-12-15 23:27 UTC**
+**Status Report — 2026-12-15 23:44 UTC**
 
 ---
 
-### 1. `plan19.yml` — stale (no run for 5.3 h, schedule allows 3 h)
-**Likely cause:** The scheduled trigger (cron) didn’t fire — either the workflow file was edited and the schedule removed/changed, or GitHub Actions delayed the run.  
-**Next step:** Open the workflow file in the repo and confirm the `on.schedule.cron` line is present and correct; then manually trigger a run from the Actions tab to unblock the pipeline.
+### 1. `plan19.yml` — stale (no run for 5.6 h, schedule expects ≤3 h)
+**Likely cause:** The scheduled trigger didn’t fire — possible runner queue backlog, a mis‑cron expression, or the workflow file was changed and not re‑registered.  
+**Next step:** Check the workflow’s “Timing” tab in Actions to see if the cron schedule is still active; if it looks correct, manually dispatch a run to unblock the pipeline.
 
 ---
 
 ### 2. `plan24.yml` — failed (latest run)
-**Likely cause:** The artifact uploaded successfully (`plan24-store.zip`, 3.7 MB), but the subsequent `verify-upload` step couldn’t locate it — GitHub returned **HTTP 404 “ArtifactGone”** when the script tried to read the artifact back. This is a known intermittent GitHub Actions artifact latency issue.  
-**Next step:** Re-run the failed workflow from the Actions UI; the artifact will be recreated and the verify step usually succeeds on retry.
+**Likely cause:** The artifact uploaded successfully (ID 16868829010), but seconds later the `verify-upload` step got a 404 “ArtifactGone”. This is a race condition: GitHub sometimes makes the artifact unavailable for a brief window after upload, or the artifact was auto‑cleaned by a retention policy.  
+**Next step:** In `tools/plan24_persistence.py verify-upload`, add a short retry/backoff (e.g., 3× with 10 s sleep) before treating a 404 as fatal. Re‑run the workflow after the change.
 
 ---
 
-### 3. `research/data/plan19` — stale (last commit 5.4 h ago, limit 3 h)
-**Likely cause:** This data directory is updated by the `plan19.yml` workflow. Since that workflow hasn’t run (see #1), no new commit was pushed.  
-**Next step:** Fix #1 first; once `plan19.yml` runs successfully it will commit fresh data and this staleness will clear automatically.
+### 3. `research/data/plan19` — stale (last commit 5.6 h ago, limit 3 h)
+**Likely cause:** Direct consequence of problem #1 — the plan19 workflow hasn’t run, so no new data commit was pushed.  
+**Next step:** Fix problem #1; the data freshness will recover automatically on the next successful plan19 run.
 
 ---
 
-**Note:** I cannot see your local machine — if the cron schedule was edited locally but not pushed, that would also explain #1 and #3.
+**Note:** I cannot see your local PC. If the plan19 schedule relies on a self‑hosted runner that’s offline, that would also explain the stall — check the runner status in Settings → Actions → Runners.
