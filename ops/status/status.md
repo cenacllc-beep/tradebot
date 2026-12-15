@@ -1,74 +1,73 @@
 # Backup AI status
 
-Generated 2026-12-15 05:28 La Paz (2026-12-15T09:28:00Z UTC). Reads GitHub only; the PC is not reachable from here.
+Generated 2026-12-15 08:58 La Paz (2026-12-15T12:58:03Z UTC). Reads GitHub only; the PC is not reachable from here.
 
-Problems: 3
-- plan19.yml: no run for 12.7 h (schedule allows 3.0 h)
-- plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/49188286051)
-- research/data/plan19 last committed 13.0 h ago (limit 3 h)
+Problems: 2
+- plan24.yml: latest finished run failure (https://github.com/cenacllc-beep/tradebot/actions/runs/49481295628)
+- tradebot-settle.yml: no run for 28.7 h (schedule allows 26.0 h)
 
 | Workflow | State | Age (h) | Limit (h) |
 |---|---|---|---|
 | backup-ai.yml | running | 0.0 | 6.0 |
-| live20.yml | running | 1.0 | 3.0 |
-| plan10.yml | manual-only | 751.7 | - |
-| plan11.yml | manual-only | 307.6 | - |
-| plan15.yml | manual-only | 631.7 | - |
-| plan16.yml | manual-only | 622.1 | - |
-| plan17.yml | manual-only | 622.1 | - |
-| plan18.yml | manual-only | 602.5 | - |
-| plan19.yml | stale | 17.9 | 3.0 |
-| plan20.yml | manual-only | 300.4 | - |
-| plan21.yml | ok | 10.5 | 30.0 |
-| plan22.yml | manual-only | 301.5 | - |
-| plan23.yml | running | 4.4 | 3.0 |
-| plan24.yml | failed | 2.8 | 30.0 |
-| plan26.yml | manual-only | 134.8 | - |
-| plan27.yml | manual-only | 18.8 | - |
-| plan28.yml | ok | 19.0 | 28.4 |
-| plan29.yml | manual-only | 134.8 | - |
+| live20.yml | running | 0.3 | 3.0 |
+| plan10.yml | manual-only | 755.2 | - |
+| plan11.yml | manual-only | 311.1 | - |
+| plan15.yml | manual-only | 635.2 | - |
+| plan16.yml | manual-only | 625.6 | - |
+| plan17.yml | manual-only | 625.6 | - |
+| plan18.yml | manual-only | 606.0 | - |
+| plan19.yml | running | 0.4 | 3.0 |
+| plan20.yml | manual-only | 303.9 | - |
+| plan21.yml | ok | 14.0 | 30.0 |
+| plan22.yml | manual-only | 305.0 | - |
+| plan23.yml | running | 0.0 | 3.0 |
+| plan24.yml | failed | 6.3 | 30.0 |
+| plan26.yml | manual-only | 138.3 | - |
+| plan27.yml | manual-only | 22.3 | - |
+| plan28.yml | ok | 22.5 | 28.4 |
+| plan29.yml | manual-only | 138.3 | - |
 | plan5-lip.yml | disabled | - | - |
-| probe18.yml | manual-only | 632.9 | - |
-| probe19.yml | manual-only | 463.3 | - |
-| probe22.yml | manual-only | 307.7 | - |
-| probe27.yml | manual-only | 139.8 | - |
-| tradebot-scan.yml | ok | 12.2 | 26.5 |
-| tradebot-settle.yml | ok | 25.2 | 26.0 |
-| trial-scan-backstop.yml | ok | 12.8 | 27.0 |
+| probe18.yml | manual-only | 636.4 | - |
+| probe19.yml | manual-only | 466.8 | - |
+| probe22.yml | manual-only | 311.2 | - |
+| probe27.yml | manual-only | 143.3 | - |
+| tradebot-scan.yml | ok | 15.7 | 26.5 |
+| tradebot-settle.yml | stale | 28.7 | 26.0 |
+| trial-scan-backstop.yml | ok | 16.3 | 27.0 |
 
 | Data | State | Newest commit | Age (h) | Limit (h) |
 |---|---|---|---|---|
-| research/data/live20 | ok | 2026-12-15T09:27:10Z | 0.0 | 6 |
-| research/data/plan19 | stale | 2026-12-14T20:25:21Z | 13.0 | 3 |
-| research/data/plan20 | info | 2026-12-02T17:07:15Z | 304.3 | - |
-| research/results | info | 2026-12-14T19:10:08Z | 14.3 | - |
-| trial | ok | 2026-12-14T08:16:10Z | 25.2 | 30 |
+| research/data/live20 | ok | 2026-12-15T12:57:19Z | 0.0 | 6 |
+| research/data/plan19 | ok | 2026-12-15T12:37:33Z | 0.3 | 3 |
+| research/data/plan20 | info | 2026-12-02T17:07:15Z | 307.8 | - |
+| research/results | info | 2026-12-14T19:10:08Z | 17.8 | - |
+| trial | ok | 2026-12-14T08:16:10Z | 28.7 | 30 |
 
 ## Report (model: nvidia/nemotron-3-ultra-550b-a55b; advice only)
 
-**Status Report — GitHub Actions Problems**
+**Status Report – GitHub Actions Issues**
 
 ---
 
-### 1. `plan19.yml` — stale (no run for 12.7 h, schedule expects ≤ 3 h)
-**Likely cause:** The scheduled trigger (cron) didn’t fire, or the workflow was disabled/paused.  
-**Next step:** Check the workflow file’s `on.schedule` cron expression and confirm the workflow is enabled in the Actions tab. If the cron looks correct, trigger a manual run to verify it executes.
+### 1. `plan24.yml` – latest run failed
+**Likely cause**  
+The workflow uploaded the `plan24-store` artifact successfully (ID 16868829010), but the subsequent `verify-upload` step immediately received **HTTP 404 – artifact no longer available**. This is a known GitHub Actions race condition: the artifact API sometimes returns 404 for a few seconds after the upload completes, even though the artifact exists.
+
+**Suggested next step**  
+Add a short retry/backoff (e.g., 10–15 s with 2–3 retries) around the `verify-upload` call in `tools/plan24_persistence.py`, or insert a `sleep 15` step before verification in the workflow YAML. Do not change any limits, locks, or frozen research code.
 
 ---
 
-### 2. `plan24.yml` — failed (latest run error)
-**Likely cause:** Two issues in the same run:
-1. **Artifact upload failed** — `actions/upload-artifact` rejected the path `/home/runner/work/tradebot/tradebot/../plan24_store` because `..` is not allowed.
-2. **Git push rejected** — remote had new commits; the retry logic rebased and pushed successfully, but the job had already failed on the artifact step.
+### 2. `tradebot-settle.yml` – stale (no run for 28.7 h, schedule allows 26 h)
+**Likely cause**  
+The workflow is scheduled to run at least every 26 hours but hasn’t executed in 28.7 h. Common reasons:
+- The workflow file was edited and the schedule syntax is now invalid.
+- The repository’s Actions quota or runner capacity was exhausted at the scheduled times.
+- The workflow was manually disabled or the `on.schedule` block was removed.
 
-**Next step:** Fix the artifact path to be a simple relative path (e.g., `plan24_store` or `../plan24_store` from the repo root) without `..` traversal. After that, re-run the workflow.
-
----
-
-### 3. `research/data/plan19` — stale (last commit 13.0 h ago, limit 3 h)
-**Likely cause:** Directly tied to Problem 1 — the plan19 workflow that updates this data hasn’t run.  
-**Next step:** Resolve Problem 1; the data commit should resume automatically once the workflow runs again.
+**Suggested next step**  
+Open the workflow file (`.github/workflows/tradebot-settle.yml`) and verify the `on.schedule` cron expression is present and correct. Then check the **Actions → Workflows → tradebot-settle** page for “Run workflow” button state (should be enabled) and recent run history. If the schedule looks correct, manually trigger a run to confirm it executes.
 
 ---
 
-**Note:** I cannot see your local PC. If the cron schedule relies on a self-hosted runner that’s offline, that would also explain the stall.
+**Note:** I cannot see your local PC; if either workflow depends on a local runner or self-hosted machine, check that machine’s connectivity and runner status.

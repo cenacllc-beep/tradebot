@@ -1,26 +1,26 @@
-**Status Report — GitHub Actions Problems**
+**Status Report – GitHub Actions Issues**
 
 ---
 
-### 1. `plan19.yml` — stale (no run for 12.7 h, schedule expects ≤ 3 h)
-**Likely cause:** The scheduled trigger (cron) didn’t fire, or the workflow was disabled/paused.  
-**Next step:** Check the workflow file’s `on.schedule` cron expression and confirm the workflow is enabled in the Actions tab. If the cron looks correct, trigger a manual run to verify it executes.
+### 1. `plan24.yml` – latest run failed
+**Likely cause**  
+The workflow uploaded the `plan24-store` artifact successfully (ID 16868829010), but the subsequent `verify-upload` step immediately received **HTTP 404 – artifact no longer available**. This is a known GitHub Actions race condition: the artifact API sometimes returns 404 for a few seconds after the upload completes, even though the artifact exists.
+
+**Suggested next step**  
+Add a short retry/backoff (e.g., 10–15 s with 2–3 retries) around the `verify-upload` call in `tools/plan24_persistence.py`, or insert a `sleep 15` step before verification in the workflow YAML. Do not change any limits, locks, or frozen research code.
 
 ---
 
-### 2. `plan24.yml` — failed (latest run error)
-**Likely cause:** Two issues in the same run:
-1. **Artifact upload failed** — `actions/upload-artifact` rejected the path `/home/runner/work/tradebot/tradebot/../plan24_store` because `..` is not allowed.
-2. **Git push rejected** — remote had new commits; the retry logic rebased and pushed successfully, but the job had already failed on the artifact step.
+### 2. `tradebot-settle.yml` – stale (no run for 28.7 h, schedule allows 26 h)
+**Likely cause**  
+The workflow is scheduled to run at least every 26 hours but hasn’t executed in 28.7 h. Common reasons:
+- The workflow file was edited and the schedule syntax is now invalid.
+- The repository’s Actions quota or runner capacity was exhausted at the scheduled times.
+- The workflow was manually disabled or the `on.schedule` block was removed.
 
-**Next step:** Fix the artifact path to be a simple relative path (e.g., `plan24_store` or `../plan24_store` from the repo root) without `..` traversal. After that, re-run the workflow.
-
----
-
-### 3. `research/data/plan19` — stale (last commit 13.0 h ago, limit 3 h)
-**Likely cause:** Directly tied to Problem 1 — the plan19 workflow that updates this data hasn’t run.  
-**Next step:** Resolve Problem 1; the data commit should resume automatically once the workflow runs again.
+**Suggested next step**  
+Open the workflow file (`.github/workflows/tradebot-settle.yml`) and verify the `on.schedule` cron expression is present and correct. Then check the **Actions → Workflows → tradebot-settle** page for “Run workflow” button state (should be enabled) and recent run history. If the schedule looks correct, manually trigger a run to confirm it executes.
 
 ---
 
-**Note:** I cannot see your local PC. If the cron schedule relies on a self-hosted runner that’s offline, that would also explain the stall.
+**Note:** I cannot see your local PC; if either workflow depends on a local runner or self-hosted machine, check that machine’s connectivity and runner status.
