@@ -19,6 +19,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 import zipfile
 import zlib
@@ -54,7 +55,7 @@ class TransportError(CheckpointError):
 
 
 class ArtifactGone(CheckpointError):
-    pass
+    """Confirmed unavailable; direct GET errors never establish permanent loss."""
 
 
 def require(condition, message):
@@ -312,30 +313,55 @@ class GitHub:
         require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository), "invalid repository")
         self.prefix = "repos/" + repository + "/"
 
+    # Artifact metadata and ZIP endpoints can be temporarily inaccessible, even
+    # after upload succeeds. Only retry failed read-only calls, never collection.
+    ARTIFACT_RETRY_DELAYS = (1, 3, 7, 15, 30)
+    ARTIFACT_RETRY_CODES = {"404", "410", "429", "500", "502", "503", "504"}
+
     def request(self, suffix, destination=None, artifact=False):
         require(suffix.startswith(("actions/workflows/", "actions/runs/", "actions/artifacts")), "unsupported API path")
         command = ["gh", "api", "--method", "GET", self.prefix + suffix]
-        try:
-            if destination:
-                with open(destination, "xb") as sink:
-                    result = subprocess.run(command, stdout=sink, stderr=subprocess.PIPE, timeout=300)
-            else:
-                result = subprocess.run(command, capture_output=True, timeout=60)
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise TransportError("GitHub transport unavailable: " + type(error).__name__)
-        if result.returncode:
-            error = result.stderr.decode("utf-8", "replace")
-            code = re.search(r"HTTP (\d{3})", error)
-            if artifact and code and code.group(1) in ("404", "410"):
-                raise ArtifactGone("artifact no longer available (HTTP %s)" % code.group(1))
-            raise TransportError("GitHub GET failed (HTTP %s)" % (code.group(1) if code else "unknown"))
-        if destination:
-            require(Path(destination).stat().st_size <= MAX_ARCHIVE, "download exceeds archive limit")
-            return None
-        try:
-            return json.loads(result.stdout.decode("utf-8"))
-        except (ValueError, UnicodeError):
-            raise TransportError("GitHub returned invalid JSON")
+        delays = self.ARTIFACT_RETRY_DELAYS if artifact else ()
+        for attempt in range(len(delays) + 1):
+            created, complete = False, False
+            try:
+                try:
+                    if destination:
+                        with open(destination, "xb") as sink:
+                            created = True
+                            result = subprocess.run(command, stdout=sink, stderr=subprocess.PIPE, timeout=300)
+                    else:
+                        result = subprocess.run(command, capture_output=True, timeout=60)
+                except (OSError, subprocess.TimeoutExpired) as error:
+                    raise TransportError("GitHub transport unavailable: " + type(error).__name__)
+                if result.returncode:
+                    error = result.stderr.decode("utf-8", "replace")
+                    code = re.search(r"HTTP (\d{3})", error)
+                    status = code.group(1) if code else "unknown"
+                    if artifact and status in self.ARTIFACT_RETRY_CODES and attempt < len(delays):
+                        # Clean up the failed attempt before opening the same exclusive
+                        # destination again. Never remove a pre-existing file.
+                        pass
+                    else:
+                        # An ambiguous artifact GET is not evidence of permanent loss.
+                        # Only the complete inventory/expiry checks may exclude it.
+                        raise TransportError("GitHub GET failed (HTTP %s) after %d attempt(s)" % (status, attempt + 1))
+                elif destination:
+                    require(Path(destination).stat().st_size <= MAX_ARCHIVE, "download exceeds archive limit")
+                    complete = True
+                    return None
+                else:
+                    try:
+                        return json.loads(result.stdout.decode("utf-8"))
+                    except (ValueError, UnicodeError):
+                        raise TransportError("GitHub returned invalid JSON")
+            finally:
+                if created and not complete:
+                    try:
+                        Path(destination).unlink()
+                    except OSError as error:
+                        raise TransportError("failed artifact download cleanup: " + type(error).__name__)
+            time.sleep(delays[attempt])
 
     def pages(self, endpoint, key):
         rows, seen, expected = [], set(), None
@@ -601,7 +627,10 @@ def restore(root, target, client, context, receipt, counts_reader=collector_coun
                     promote_no_replace(unpacked, target)
                     attempt["status"] = "ACCEPTED"
                     return report
-            except TransportError:
+            except TransportError as error:
+                attempt["status"] = "ACCESS_UNVERIFIED"
+                attempt["reason"] = str(error)[:240]
+                report["status"] = "ARTIFACT_ACCESS_UNVERIFIED"
                 raise  # API failure must not be interpreted as no artifact.
             except (CheckpointError, OSError, ValueError, zipfile.BadZipFile, EOFError, zlib.error,
                     KeyError, TypeError, AttributeError, IndexError) as error:
@@ -645,7 +674,9 @@ def restore_signals(store, root, client, context, runs, artifacts, report, tempo
             os.rename(directory / "signals.json.gz", Path(store) / "signals.json.gz")
             attempt["status"] = "ACCEPTED"
             return True
-        except TransportError:
+        except TransportError as error:
+            attempt["status"] = "ACCESS_UNVERIFIED"
+            attempt["reason"] = str(error)[:240]
             raise
         except (CheckpointError, OSError, ValueError, zipfile.BadZipFile, EOFError, zlib.error,
                 KeyError, TypeError, AttributeError, IndexError) as error:

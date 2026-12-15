@@ -85,7 +85,7 @@ class FakeGitHub:
         if destination is not None:
             self.downloads.append(number)
             if number in self.gone:
-                raise M.ArtifactGone("artifact no longer available (HTTP 410)")
+                raise M.TransportError("artifact access unverified (HTTP 410)")
             Path(destination).write_bytes(self.bodies[number])
             return None
         rows = self.runs if suffix.startswith("actions/runs/") else self.artifacts
@@ -258,15 +258,27 @@ class ArchiveAndRestoreTests(Fixture):
         self.assertEqual(client.downloads, [2, 1])
         self.assertEqual(result["checkpoint_status"], "partial")
 
-    def test_expired_artifact_skipped_and_410_falls_back(self):
+    def test_expired_artifact_skipped_only_on_inventory_evidence(self):
         client, _, _ = self.client()
-        for aid in (2, 3):
-            client.runs.append(run(aid))
-            client.artifacts.append(artifact(aid, aid, client.bodies[1], expired=aid == 3))
-            client.bodies[aid] = client.bodies[1]
+        client.runs.append(run(2))
+        client.artifacts.append(artifact(2, 2, client.bodies[1], expired=True))
+        client.bodies[2] = client.bodies[1]
+        self.assertEqual(self.restore(client)["artifact_id"], 1)
+        self.assertEqual(client.downloads, [1])
+
+    def test_ambiguous_410_does_not_fall_back_or_bootstrap(self):
+        client, _, _ = self.client()
+        client.runs.append(run(2))
+        client.artifacts.append(artifact(2, 2, client.bodies[1]))
+        client.bodies[2] = client.bodies[1]
         client.gone.add(2)
-        self.restore(client)
-        self.assertEqual(client.downloads, [2, 1])
+        with self.assertRaises(M.TransportError):
+            self.restore(client)
+        self.assertEqual(client.downloads, [2])
+        self.assertFalse((self.base / "restored").exists())
+        receipt = M.read_json(self.base / "restore.json")
+        self.assertEqual(receipt["status"], "ARTIFACT_ACCESS_UNVERIFIED")
+        self.assertEqual(receipt["attempts"][0]["status"], "ACCESS_UNVERIFIED")
 
     def test_wrong_workflow_repo_branch_and_pr_never_downloaded(self):
         client, _, _ = self.client()
@@ -779,16 +791,73 @@ class ContractTests(unittest.TestCase):
             with self.assertRaisesRegex(M.CheckpointError, "duplicate"):
                 client.pages("actions/artifacts", "artifacts")
 
-    def test_github_client_only_gets_and_distinguishes_410_from_403(self):
+    def test_github_client_only_gets_and_bounds_retries(self):
         client = M.GitHub(REPO)
         from subprocess import CompletedProcess
-        for status, expected in ((410, M.ArtifactGone), (404, M.ArtifactGone), (403, M.TransportError), (429, M.TransportError), (500, M.TransportError)):
-            with patch.object(M.subprocess, "run", return_value=CompletedProcess([], 1, b"", ("gh: HTTP %d" % status).encode())) as mocked:
-                with self.assertRaises(expected):
+        for status in (410, 404, 403, 429, 500, 502, 503, 504):
+            with self.subTest(status=status), patch.object(M.time, "sleep") as sleep, patch.object(
+                    M.subprocess, "run", return_value=CompletedProcess([], 1, b"", ("gh: HTTP %d" % status).encode())) as mocked:
+                with self.assertRaises(M.TransportError):
                     client.request("actions/artifacts/1", artifact=True)
-                self.assertEqual(mocked.call_args[0][0][1:4], ["api", "--method", "GET"])
+                expected = 1 + len(client.ARTIFACT_RETRY_DELAYS) if str(status) in client.ARTIFACT_RETRY_CODES else 1
+                self.assertEqual(mocked.call_count, expected)
+                self.assertEqual(sleep.call_count, expected - 1)
+                self.assertTrue(all(c.args[0][1:4] == ["api", "--method", "GET"] for c in mocked.call_args_list))
         with self.assertRaisesRegex(M.CheckpointError, "unsupported API"):
             client.request("portfolio/orders")
+
+    def test_upload_metadata_404_then_available(self):
+        client = M.GitHub(REPO)
+        from subprocess import CompletedProcess
+        replies = [CompletedProcess([], 1, b"", b"gh: HTTP 404"),
+                   CompletedProcess([], 0, b'{"id": 1}', b"")]
+        with patch.object(M.time, "sleep") as sleep, patch.object(M.subprocess, "run", side_effect=replies) as mocked:
+            self.assertEqual(client.request("actions/artifacts/1", artifact=True), {"id": 1})
+            self.assertEqual(mocked.call_count, 2)
+            sleep.assert_called_once_with(client.ARTIFACT_RETRY_DELAYS[0])
+
+    def test_zip_retry_cleans_partial_and_preserves_preexisting_file(self):
+        client = M.GitHub(REPO)
+        from subprocess import CompletedProcess
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = Path(tmp) / "store.zip"
+            statuses = iter((404, 410, 200))
+            def download(command, stdout, **kwargs):
+                status = next(statuses)
+                stdout.write(b"complete" if status == 200 else b"partial")
+                return CompletedProcess(command, int(status != 200), None, ("gh: HTTP %d" % status).encode())
+            with patch.object(M.time, "sleep") as sleep, patch.object(M.subprocess, "run", side_effect=download) as mocked:
+                client.request("actions/artifacts/1/zip", destination, artifact=True)
+                self.assertEqual(destination.read_bytes(), b"complete")
+                self.assertEqual(mocked.call_count, 3)
+                self.assertEqual(sleep.call_count, 2)
+                with self.assertRaises(M.TransportError):
+                    client.request("actions/artifacts/1/zip", destination, artifact=True)
+                self.assertEqual(mocked.call_count, 3)
+                self.assertEqual(destination.read_bytes(), b"complete")
+
+    def test_exhausted_zip_retry_removes_only_failed_attempt(self):
+        client = M.GitHub(REPO)
+        from subprocess import CompletedProcess
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = Path(tmp) / "store.zip"
+            def download(command, stdout, **kwargs):
+                stdout.write(b"partial")
+                return CompletedProcess(command, 1, None, b"gh: HTTP 404")
+            with patch.object(M.time, "sleep"), patch.object(M.subprocess, "run", side_effect=download):
+                with self.assertRaises(M.TransportError):
+                    client.request("actions/artifacts/1/zip", destination, artifact=True)
+                self.assertFalse(destination.exists())
+
+    def test_nonartifact_404_is_not_retried(self):
+        client = M.GitHub(REPO)
+        from subprocess import CompletedProcess
+        with patch.object(M.time, "sleep") as sleep, patch.object(
+                M.subprocess, "run", return_value=CompletedProcess([], 1, b"", b"gh: HTTP 404")) as mocked:
+            with self.assertRaises(M.TransportError):
+                client.request("actions/runs/1")
+            self.assertEqual(mocked.call_count, 1)
+            sleep.assert_not_called()
 
 
 if __name__ == "__main__":
