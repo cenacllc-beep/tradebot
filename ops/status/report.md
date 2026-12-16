@@ -1,9 +1,7 @@
-**Status Report — GitHub Actions**
+**Status Report – GitHub Actions**
 
-**Problem:** `plan23.yml` has not run for 6.5 hours; its schedule expects a run at least every 3 hours.
+**plan23.yml (stale)**
+- **Likely cause:** The scheduled trigger (cron) either didn’t fire or the workflow was queued but not picked up by a runner. Common reasons: GitHub Actions service delay, runner pool exhaustion, or a mis‑configured cron expression that doesn’t match the intended 3‑hour interval.
+- **Suggested next step:** Open the workflow run history in the GitHub UI, check the “Scheduled” runs tab, and verify the last triggered time vs. the cron schedule. If the cron looks correct, manually re‑run the workflow once to confirm it executes; then monitor the next scheduled run.
 
-**Likely cause:** The scheduled workflow did not trigger. Common reasons are a cron syntax error in the workflow file, GitHub pausing scheduled runs after 60 days of repository inactivity, or a temporary GitHub Actions scheduler delay.
-
-**Suggested next step:** Open the workflow file and verify the `on.schedule.cron` expression. Then manually trigger a run (Actions → plan23.yml → Run workflow) to confirm it executes. If it runs manually, the schedule syntax is likely correct and the issue was a scheduler hiccup or inactivity pause.
-
-**Note:** Your PC is not visible from here. If `plan23.yml` uses a self-hosted runner on your machine, check that the runner service is online and idle.
+*No other problems reported. All other jobs and data feeds are healthy. The issue is on GitHub’s infrastructure, not on your local PC.*

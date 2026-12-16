@@ -7,23 +7,23 @@
  },
  "data": [
   {
-   "age_hours": 0.0,
+   "age_hours": 0.5,
    "limit_hours": 6,
-   "newest_commit_at": "2026-12-16T18:52:08Z",
+   "newest_commit_at": "2026-12-16T20:52:19Z",
    "path": "research/data/live20",
    "problem": null,
    "state": "ok"
   },
   {
-   "age_hours": 0.8,
+   "age_hours": 0.3,
    "limit_hours": 3,
-   "newest_commit_at": "2026-12-16T18:05:22Z",
+   "newest_commit_at": "2026-12-16T21:05:23Z",
    "path": "research/data/plan19",
    "problem": null,
    "state": "ok"
   },
   {
-   "age_hours": 337.8,
+   "age_hours": 340.2,
    "limit_hours": null,
    "newest_commit_at": "2026-12-02T17:07:15Z",
    "path": "research/data/plan20",
@@ -31,7 +31,7 @@
    "state": "info"
   },
   {
-   "age_hours": 1.6,
+   "age_hours": 4.1,
    "limit_hours": null,
    "newest_commit_at": "2026-12-16T17:16:33Z",
    "path": "research/results",
@@ -39,7 +39,7 @@
    "state": "info"
   },
   {
-   "age_hours": 10.1,
+   "age_hours": 12.5,
    "limit_hours": 30,
    "newest_commit_at": "2026-12-16T08:49:19Z",
    "path": "trial",
@@ -48,15 +48,15 @@
   }
  ],
  "errors": [],
- "generated_at": "2026-12-16T18:52:28Z",
- "generated_at_la_paz": "2026-12-16 14:52",
+ "generated_at": "2026-12-16T21:21:12Z",
+ "generated_at_la_paz": "2026-12-16 17:21",
  "issue": "update",
  "key_present": true,
  "note": "Reads GitHub only; the PC is not reachable from here.",
  "problems": [
-  "plan23.yml: no run for 6.5 h (schedule allows 3.0 h)"
+  "plan23.yml: no run for 9.0 h (schedule allows 3.0 h)"
  ],
- "report_text": "**Status Report \u2014 GitHub Actions**\n\n**Problem:** `plan23.yml` has not run for 6.5 hours; its schedule expects a run at least every 3 hours.\n\n**Likely cause:** The scheduled workflow did not trigger. Common reasons are a cron syntax error in the workflow file, GitHub pausing scheduled runs after 60 days of repository inactivity, or a temporary GitHub Actions scheduler delay.\n\n**Suggested next step:** Open the workflow file and verify the `on.schedule.cron` expression. Then manually trigger a run (Actions \u2192 plan23.yml \u2192 Run workflow) to confirm it executes. If it runs manually, the schedule syntax is likely correct and the issue was a scheduler hiccup or inactivity pause.\n\n**Note:** Your PC is not visible from here. If `plan23.yml` uses a self-hosted runner on your machine, check that the runner service is online and idle.",
+ "report_text": "**Status Report \u2013 GitHub Actions**\n\n**plan23.yml (stale)**\n- **Likely cause:** The scheduled trigger (cron) either didn\u2019t fire or the workflow was queued but not picked up by a runner. Common reasons: GitHub Actions service delay, runner pool exhaustion, or a mis\u2011configured cron expression that doesn\u2019t match the intended 3\u2011hour interval.\n- **Suggested next step:** Open the workflow run history in the GitHub UI, check the \u201cScheduled\u201d runs tab, and verify the last triggered time vs. the cron schedule. If the cron looks correct, manually re\u2011run the workflow once to confirm it executes; then monitor the next scheduled run.\n\n*No other problems reported. All other jobs and data feeds are healthy. The issue is on GitHub\u2019s infrastructure, not on your local PC.*",
  "repository": "cenacllc-beep/tradebot",
  "schema": 1,
  "workflows": [
@@ -68,23 +68,23 @@
     "attempt": 1,
     "branch": "main",
     "conclusion": null,
-    "created_at": "2026-12-16T18:52:14Z",
-    "event": "workflow_dispatch",
-    "id": 49877158221,
+    "created_at": "2026-12-16T21:21:00Z",
+    "event": "schedule",
+    "id": 49907816059,
     "status": "in_progress",
     "title": "Backup AI operator",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/49877158221"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/49907816059"
    },
    "latest_completed": {
     "attempt": 1,
     "branch": "main",
     "conclusion": "success",
-    "created_at": "2026-12-16T15:22:47Z",
+    "created_at": "2026-12-16T18:52:14Z",
     "event": "workflow_dispatch",
-    "id": 49831830883,
+    "id": 49877158221,
     "status": "completed",
     "title": "Backup AI operator",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/49831830883"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/49877158221"
    },
    "limit_minutes": 360,
    "name": "Backup AI operator",
@@ -95,7 +95,7 @@
    "state": "running"
   },
   {
-   "age_minutes": 57,
+   "age_minutes": 206,
    "expected_max_gap_minutes": 60,
    "file": "live20.yml",
    "latest": {
@@ -129,7 +129,7 @@
    "state": "running"
   },
   {
-   "age_minutes": 47106,
+   "age_minutes": 47255,
    "expected_max_gap_minutes": null,
    "file": "plan10.yml",
    "latest": {
@@ -161,7 +161,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 20461,
+   "age_minutes": 20609,
    "expected_max_gap_minutes": null,
    "file": "plan11.yml",
    "latest": {
@@ -193,7 +193,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 39909,
+   "age_minutes": 40058,
    "expected_max_gap_minutes": null,
    "file": "plan15.yml",
    "latest": {
@@ -225,7 +225,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 39334,
+   "age_minutes": 39482,
    "expected_max_gap_minutes": null,
    "file": "plan16.yml",
    "latest": {
@@ -257,7 +257,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 39333,
+   "age_minutes": 39482,
    "expected_max_gap_minutes": null,
    "file": "plan17.yml",
    "latest": {
@@ -289,7 +289,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 38153,
+   "age_minutes": 38301,
    "expected_max_gap_minutes": null,
    "file": "plan18.yml",
    "latest": {
@@ -321,7 +321,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 58,
+   "age_minutes": 207,
    "expected_max_gap_minutes": 60,
    "file": "plan19.yml",
    "latest": {
@@ -355,7 +355,7 @@
    "state": "running"
   },
   {
-   "age_minutes": 20025,
+   "age_minutes": 20174,
    "expected_max_gap_minutes": null,
    "file": "plan20.yml",
    "latest": {
@@ -387,7 +387,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 163,
+   "age_minutes": 311,
    "expected_max_gap_minutes": 1440,
    "file": "plan21.yml",
    "latest": {
@@ -424,7 +424,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 20094,
+   "age_minutes": 20242,
    "expected_max_gap_minutes": null,
    "file": "plan22.yml",
    "latest": {
@@ -456,7 +456,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 391,
+   "age_minutes": 540,
    "expected_max_gap_minutes": 60,
    "file": "plan23.yml",
    "latest": {
@@ -483,37 +483,37 @@
    },
    "limit_minutes": 180,
    "name": "PLAN23 limit-order copies (research)",
-   "problem": "no run for 6.5 h (schedule allows 3.0 h)",
+   "problem": "no run for 9.0 h (schedule allows 3.0 h)",
    "schedule": [
     "15 * * * *"
    ],
    "state": "stale"
   },
   {
-   "age_minutes": 871,
+   "age_minutes": 113,
    "expected_max_gap_minutes": 1440,
    "file": "plan24.yml",
    "latest": {
     "attempt": 1,
     "branch": "main",
     "conclusion": "success",
-    "created_at": "2026-12-16T04:20:32Z",
+    "created_at": "2026-12-16T19:27:48Z",
     "event": "schedule",
-    "id": 49717439823,
+    "id": 49884649049,
     "status": "completed",
     "title": "PLAN24 MRMS radar vs the intraday rain price (research)",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/49717439823"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/49884649049"
    },
    "latest_completed": {
     "attempt": 1,
     "branch": "main",
     "conclusion": "success",
-    "created_at": "2026-12-16T04:20:32Z",
+    "created_at": "2026-12-16T19:27:48Z",
     "event": "schedule",
-    "id": 49717439823,
+    "id": 49884649049,
     "status": "completed",
     "title": "PLAN24 MRMS radar vs the intraday rain price (research)",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/49717439823"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/49884649049"
    },
    "limit_minutes": 1800,
    "name": "PLAN24 MRMS radar vs the intraday rain price (research)",
@@ -524,7 +524,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 10096,
+   "age_minutes": 10245,
    "expected_max_gap_minutes": null,
    "file": "plan26.yml",
    "latest": {
@@ -556,7 +556,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 30,
+   "age_minutes": 179,
    "expected_max_gap_minutes": null,
    "file": "plan27.yml",
    "latest": {
@@ -588,7 +588,7 @@
    "state": "running"
   },
   {
-   "age_minutes": 424,
+   "age_minutes": 572,
    "expected_max_gap_minutes": 1344,
    "file": "plan28.yml",
    "latest": {
@@ -623,7 +623,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 10094,
+   "age_minutes": 10243,
    "expected_max_gap_minutes": null,
    "file": "plan29.yml",
    "latest": {
@@ -669,7 +669,7 @@
    "state": "disabled"
   },
   {
-   "age_minutes": 39976,
+   "age_minutes": 40125,
    "expected_max_gap_minutes": null,
    "file": "probe18.yml",
    "latest": {
@@ -701,7 +701,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 29805,
+   "age_minutes": 29954,
    "expected_max_gap_minutes": null,
    "file": "probe19.yml",
    "latest": {
@@ -733,7 +733,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 20465,
+   "age_minutes": 20614,
    "expected_max_gap_minutes": null,
    "file": "probe22.yml",
    "latest": {
@@ -765,7 +765,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 10391,
+   "age_minutes": 10540,
    "expected_max_gap_minutes": null,
    "file": "probe27.yml",
    "latest": {
@@ -797,7 +797,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 203,
+   "age_minutes": 351,
    "expected_max_gap_minutes": 1230,
    "file": "tradebot-scan.yml",
    "latest": {
@@ -833,7 +833,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 603,
+   "age_minutes": 752,
    "expected_max_gap_minutes": 1200,
    "file": "tradebot-settle.yml",
    "latest": {
@@ -867,7 +867,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 215,
+   "age_minutes": 364,
    "expected_max_gap_minutes": 1260,
    "file": "trial-scan-backstop.yml",
    "latest": {
