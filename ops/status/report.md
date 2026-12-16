@@ -1,11 +1,17 @@
-**GitHub Actions Status Report**
+**Status Report — GitHub Actions (plan28.yml)**  
 
-**plan23.yml — stale (no run for 9.3 h, schedule expects ≤3 h)**
-- **Likely cause:** The scheduled trigger didn’t fire (cron mis‑configured, workflow disabled, or runner queue backlog).
-- **Next step:** Check the workflow file’s `on.schedule` cron expression and ensure the workflow is enabled in the Actions tab. If it looks correct, manually trigger a run to verify the runner picks it up.
+**Problem**  
+The `collect` job in `plan28.yml` failed with exit code 1. The log shows the Python script `research/plan28.py collect` attempted to download ECMWF forecast data for three dates:  
+- **2026-12-16 (today)**: 404 Not Found — data not yet published.  
+- **2026-12-15 (yesterday)**: 401 Unauthorized — authentication failed.  
+- **2026-12-14, 2026-12-13**: already stored locally.  
 
-**plan28.yml — failed (latest run error)**
-- **Likely cause:** The ECMWF data fetch returned **401 Unauthorized** for 2026‑12‑15 and **404 Not Found** for 2026‑12‑16 (the latter may simply not be published yet). The 401 suggests missing or expired API credentials for the ECMWF endpoint.
-- **Next step:** Verify that the GitHub Actions [REDACTED] the ECMWF API key/token is present and valid. If the key rotated, update the secret. For the 404, confirm whether the 12z run for 2026‑12‑16 should already be available; if not, adjust the script to skip future dates gracefully.
+Because the script aborted on the 401, no JSON output files were produced, so the artifact upload step found nothing to upload.
 
-*Note: I cannot see your local PC; if the ECMWF credentials are stored locally rather than in GitHub secrets, that would also explain the 401.*
+**Likely Cause**  
+The ECMWF API returned **401 Unauthorized** for the most recent completed day (2026-12-15). This usually means the API key/[REDACTED] in GitHub Secrets has expired, been revoked, or lacks permission for the requested dataset. Today’s data (2026-12-16) is genuinely not ready yet (404), but the script treats any error as fatal.
+
+**Suggested Next Step**  
+Check the ECMWF credentials in the repository’s **GitHub Actions secrets** (Settings → Secrets and variables → Actions). Verify the API key is current and has access to the `ifs/0p25/enfo` dataset. If the key is valid, the issue may be on ECMWF’s side (temporary outage or policy change) — in that case, re-run the workflow later.  
+
+*Note: The failing script lives under `research/`, which is frozen per project rules. Any code change to handle missing/partial data would require a policy exception.*
