@@ -1,23 +1,23 @@
-**Status Report — 2026-12-15 23:44 UTC**
+**Status Report — 2026-12-16 03:25 UTC**
 
 ---
 
-### 1. `plan19.yml` — stale (no run for 5.6 h, schedule expects ≤3 h)
-**Likely cause:** The scheduled trigger didn’t fire — possible runner queue backlog, a mis‑cron expression, or the workflow file was changed and not re‑registered.  
-**Next step:** Check the workflow’s “Timing” tab in Actions to see if the cron schedule is still active; if it looks correct, manually dispatch a run to unblock the pipeline.
+### 1. `plan19.yml` — stale (no run for 9.3 h, schedule expects ≤3 h)
+**Likely cause:** The scheduled trigger didn’t fire (GitHub Actions cron can be delayed or skipped under heavy load), or the workflow file has a syntax/permission issue that prevents it from queuing.  
+**Next step:** Open the Actions tab, check “Workflow runs” for `plan19.yml` — if there’s no recent “Queued” entry, manually trigger a run (Run workflow → default branch) to confirm it still works. If it runs, the scheduler will resume on its own.
 
 ---
 
-### 2. `plan24.yml` — failed (latest run)
-**Likely cause:** The artifact uploaded successfully (ID 16868829010), but seconds later the `verify-upload` step got a 404 “ArtifactGone”. This is a race condition: GitHub sometimes makes the artifact unavailable for a brief window after upload, or the artifact was auto‑cleaned by a retention policy.  
-**Next step:** In `tools/plan24_persistence.py verify-upload`, add a short retry/backoff (e.g., 3× with 10 s sleep) before treating a 404 as fatal. Re‑run the workflow after the change.
+### 2. `plan24.yml` — failed (run 49481295628)
+**Likely cause:** The artifact uploaded at 10:44:53 (ID 16868829010) returned **HTTP 404** seconds later when `verify-upload` tried to read it. GitHub sometimes makes a new artifact briefly invisible while it finalises replication across storage nodes.  
+**Next step:** Re-run the failed workflow from the Actions UI (Re-run all jobs). The race usually clears on a fresh attempt. If it recurs, add a short `sleep 10` before the `verify-upload` step in the workflow YAML (this is a workflow-file change, not frozen code).
 
 ---
 
-### 3. `research/data/plan19` — stale (last commit 5.6 h ago, limit 3 h)
-**Likely cause:** Direct consequence of problem #1 — the plan19 workflow hasn’t run, so no new data commit was pushed.  
-**Next step:** Fix problem #1; the data freshness will recover automatically on the next successful plan19 run.
+### 3. `research/data/plan19` — stale (last commit 9.3 h ago, limit 3 h)
+**Likely cause:** Direct consequence of Problem 1 — the plan19 workflow hasn’t run, so no new data commit was pushed.  
+**Next step:** Fix Problem 1; the data freshness will recover automatically on the next successful plan19 run.
 
 ---
 
-**Note:** I cannot see your local PC. If the plan19 schedule relies on a self‑hosted runner that’s offline, that would also explain the stall — check the runner status in Settings → Actions → Runners.
+**Note:** I cannot see your local PC. If the manual re-run of `plan24.yml` still fails with the same 404, the issue may be a GitHub-side artifact replication delay — in that case, wait a few minutes and retry, or contact GitHub Support if it persists.
