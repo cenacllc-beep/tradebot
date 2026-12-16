@@ -1,17 +1,8 @@
-**Status Report — GitHub Actions (plan28.yml)**  
+**Status Report – GitHub Actions (2026-12-16 15:23 UTC)**
 
-**Problem**  
-The `collect` job in `plan28.yml` failed with exit code 1. The log shows the Python script `research/plan28.py collect` attempted to download ECMWF forecast data for three dates:  
-- **2026-12-16 (today)**: 404 Not Found — data not yet published.  
-- **2026-12-15 (yesterday)**: 401 Unauthorized — authentication failed.  
-- **2026-12-14, 2026-12-13**: already stored locally.  
+| Problem | Likely Cause | Suggested Next Step |
+|---------|--------------|---------------------|
+| `plan19.yml` workflow stale – no run for 3.6 h (schedule allows 3.0 h) | Scheduled trigger didn’t fire (cron missed, runner busy, or workflow disabled). | Open the **Actions** tab for `plan19.yml` and check the last scheduled run – look for “skipped”, “failed”, or “queued” status. If the workflow uses a self‑hosted runner on your PC, verify that machine is online and the runner service is running. |
+| `research/data/plan19` data stale – last commit 4.0 h ago (limit 3 h) | Data commit is produced by the `plan19.yml` run; since the workflow hasn’t run, no new commit was pushed. | Fix the workflow run above; the data feed should update automatically on the next successful run. If the data is pushed from a local script on your PC, ensure that script ran and pushed successfully. |
 
-Because the script aborted on the 401, no JSON output files were produced, so the artifact upload step found nothing to upload.
-
-**Likely Cause**  
-The ECMWF API returned **401 Unauthorized** for the most recent completed day (2026-12-15). This usually means the API key/[REDACTED] in GitHub Secrets has expired, been revoked, or lacks permission for the requested dataset. Today’s data (2026-12-16) is genuinely not ready yet (404), but the script treats any error as fatal.
-
-**Suggested Next Step**  
-Check the ECMWF credentials in the repository’s **GitHub Actions secrets** (Settings → Secrets and variables → Actions). Verify the API key is current and has access to the `ifs/0p25/enfo` dataset. If the key is valid, the issue may be on ECMWF’s side (temporary outage or policy change) — in that case, re-run the workflow later.  
-
-*Note: The failing script lives under `research/`, which is frozen per project rules. Any code change to handle missing/partial data would require a policy exception.*
+*No other jobs or data feeds show problems. The user’s PC is not visible from here; if either workflow or data push runs on a self‑hosted runner or local script, confirm that environment is healthy.*
