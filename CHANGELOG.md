@@ -3083,3 +3083,15 @@ is retained unchanged; executable, workflow, test and operations-doc hashes
 remain exactly as tested. No test rerun is claimed for this append. Real GitHub
 artifact upload and subsequent verified restoration remain an open runtime
 acceptance gate; no research collection or scoring was run for this correction.
+- 2026-12-17 ~10:00Z PLAN27 scored once (TimesFM 2.5, Chronos-2, Kronos-small forecasts at minute 5 of the 15-minute
+  BTC/ETH windows, Sep-Oct 2026; follow F, against A, against-long-shot AL): NO EDGE SHOWN on all 18 tests (every p
+  >= 0.77; 17 of 18 means below zero). Follow lost 0.7-2.3c a contract, against 1.0-3.8c. Accuracy: all three tools'
+  Brier was worse than Kalshi's minute-5 mid (TimesFM/Chronos +0.005 to +0.007, Kronos +0.020) and worse than a plain
+  random-walk reference (+0.0023); Kronos was overconfident (its 5% events happened 13-14% of the time).
+  Statistics review (fresh agent, agents/statistician.md): computed as pre-registered (hashes match, all 122 days per
+  tool, fills, fees, Holm, floors, bootstrap and placebo as written); verdicts correct. F + A per trade is fixed by
+  costs (about -(spread + two fees), -3.7c to -5.0c), so only F - A measures skill: near zero for 4 of 6 tool/asset
+  pairs, about +1-1.5c for TimesFM ETH and Kronos ETH (placebo p 0.012 and 0.028, far above Holm's 0.0016; exploratory
+  noise, both still lose). Caveats: Coinbase agreed with Kalshi's result in 97.2%/97.4% of windows (just above the 97%
+  floor); TimesFM had about 400 clipped windows per asset (pre-registered); these windows were read by PLAN15-18.
+  No corrections to the result files. registry.py: PLAN27 FAILED. Stopped; not re-run (section 11a).
