@@ -3112,3 +3112,8 @@ acceptance gate; no research collection or scoring was run for this correction.
   large order cannot switch it off; C) copies of paper bets keep the $10 cap (COPY_MAX_AT_RISK); D) CLAUDE.md says the
   split covers the picks known at that run; tests for the cap in place(), the $6.25 ceiling and 2-contract scaling; stale
   docstring and test comment. Left: skip rows record count 1 (ledger readability only).
+- 2026-12-22 ~23:05Z r107 deployed to the PC (before the 8:50 PM La Paz window): live.py (favorites sized from the weather
+  pool, scaled daily stop capped at $6.25, $50 backstop, copies $10), tests/test_live.py, CLAUDE.md. The PC's copies
+  matched the previous commit; backups in backups\code_pre_r107; new SHA-256 checked on the PC (live.py f9144a4a,
+  test_live abc75880, CLAUDE.md 9d6a71c8); tests/test_live.py passes on the PC's files (bridge shell). First run with it:
+  tonight's evening scan.
