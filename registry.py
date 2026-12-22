@@ -110,6 +110,8 @@ REGISTRY=[
  S("crypto15.indicators.plan29","plan29","technical","FAILED","research","research/PLAN29.md","2026-12-09",
    "Every pandas-ta indicator (259 columns), followed and bet against, on the 15-minute BTC/ETH windows: choose 10 on September, judge on October","2026-12-09",
    why="Judged once 2026-12-09: NO EDGE SHOWN on all 10 chosen (9 of 10 lost money in October after winning in September; best +0.8c a contract, t 0.37). Not re-run."),
+ S("temp.favorites.plan30","plan30","favorites","FORWARD_TEST","research","research/PLAN30.md","2026-12-22",
+   "Strong favorites 85-97c on Kalshi's daily high-temperature markets, $1 paper bets on new markets from market day Dec 24","futility at 40 market days, final at 100"),
  S("rain.ecmwf.plan28","plan28","forecast_alpha","IDEA","research","research/PLAN28.md","2026-12-09",
    "ECMWF open IFS ensemble (50 members) on Kalshi's rain markets, follow and bet against; AIFS accuracy only","collecting daily; 60 market days counted after the freeze"),
 ]

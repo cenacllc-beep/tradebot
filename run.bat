@@ -125,6 +125,7 @@ if errorlevel 1 (
 "%PY%" research\plan9.py auto
 rem PLAN25 (2026-12-09): your strategy test, $1 paper bets, read-only on paper.db; places nothing.
 "%PY%" research\plan25.py auto
+"%PY%" research\plan30.py auto
 "%PY%" backup.py postsettle
 "%PY%" dashboard.py --no-open
 "%PY%" freshness.py

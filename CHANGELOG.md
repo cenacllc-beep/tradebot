@@ -3117,3 +3117,16 @@ acceptance gate; no research collection or scoring was run for this correction.
   matched the previous commit; backups in backups\code_pre_r107; new SHA-256 checked on the PC (live.py f9144a4a,
   test_live abc75880, CLAUDE.md 9d6a71c8); tests/test_live.py passes on the PC's files (bridge shell). First run with it:
   tonight's evening scan.
+- 2026-12-22 ~23:20Z PLAN30 FROZEN (strong favorites 85-97c on the daily high-temperature markets, $1 paper bets,
+  forward from market day 2026-12-24; futility at 40 market days, final at 100; research only, never live.py), after the
+  user's "improve the other paper betting strategies based on the information we have gathered": the frozen tests stay
+  as they are (re-tuning them on seen data is not allowed, section 11a), so the one lesson we have (the long-shot bias)
+  gets a new test on markets we have not bet. Statistics review (fresh agent): no blockers; fixed: day definition
+  (days without a bet skipped, unlike PLAN25), bootstrap block 3, selection wording (logged brackets only, first quote of
+  any reason before the day), bootstrap SE and finer-fee total reported, power (about 2-4c a contract detectable) and the
+  expected failure mode stated, interim PLAN25 figure labelled. Code review (fresh agent): one blocker fixed (the identity
+  record is stored only before FREEZE_BY 2026-12-24 00:50 UTC, copied off the folder, restored from that copy, never
+  re-created, with an amendments file); also fixed: cities and per-band win rate in the report, empty-day JSON, the
+  backstop message, the left-out count wording, tests for pass/fail/backstop/changed or damaged identity/empty data. run.bat
+  runs it in the settle job after PLAN25; registry.py lists it.
+  SHA-256 (line endings normalized, as plan30.file_hash): research/PLAN30.md and research/plan30.py: 671f29f90124a473a2a3ab81e51e4c8a5f81b3e9aefda89b2353e255e201044b 7c4cbefb6c15aa4de367e1f5a77193a611058d84afc2390854dcf71e5d607173.
