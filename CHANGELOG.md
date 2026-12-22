@@ -3147,3 +3147,8 @@ acceptance gate; no research collection or scoring was run for this correction.
   dashboard tile text; live.py docstring line only. Code review (fresh agent): no blockers; fixed: unknown own trades
   shown as "unknown" not $0, days clamped, the note names bets bought before the first reading, tests for day_stop parity
   and the breakdown arithmetic, the docstring wording.
+- 2026-12-22 ~23:35Z r109 deployed to the PC (outside :15-:30 and before the 8:50 PM window): real_view.py, dashboard.py,
+  live.py (docstring line only), tests/test_real_view.py, tests/test_account_live.py, tests/test_live.py; the PC's copies
+  matched their previous commits; backups in backups\code_pre_r109; SHA-256 checked (real_view ab27e20b, dashboard
+  2634c508, live 32da0b92); test_real_view and test_live pass on the PC's files. The dashboard picks it up at the next
+  scan, settle or hourly run.
