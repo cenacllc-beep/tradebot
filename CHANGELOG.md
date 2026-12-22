@@ -3130,3 +3130,9 @@ acceptance gate; no research collection or scoring was run for this correction.
   backstop message, the left-out count wording, tests for pass/fail/backstop/changed or damaged identity/empty data. run.bat
   runs it in the settle job after PLAN25; registry.py lists it.
   SHA-256 (line endings normalized, as plan30.file_hash): research/PLAN30.md and research/plan30.py: 671f29f90124a473a2a3ab81e51e4c8a5f81b3e9aefda89b2353e255e201044b 7c4cbefb6c15aa4de367e1f5a77193a611058d84afc2390854dcf71e5d607173.
+- 2026-12-22 ~23:12Z r108 deployed to the PC: research/plan30.py, research/PLAN30.md, tests/test_plan30.py (new),
+  run.bat (one line: `research\plan30.py auto` after PLAN25 in the settle job; CRLF kept) and registry.py (PLAN30 listed;
+  also carries the Dec 9-17 PLAN26/27/29 FAILED entries). run.bat and registry.py matched their previous commits;
+  backups in backups\code_pre_r108. SHA-256 checked on the PC; test_plan30 and registry.check() pass there. PLAN30's
+  identity record was stored at 23:10Z (before FREEZE_BY), with the frozen hashes above; the Windows settle job makes
+  its off-folder copy.
