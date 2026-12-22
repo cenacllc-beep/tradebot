@@ -131,12 +131,14 @@ hist += [dict(ts=T0 + 30700, env="demo", cash=999.0, portfolio_value=0, ok=True)
          "junk", dict(ts=NOW + 99999, env="prod", cash=1.0, portfolio_value=0, ok=True)]
 c = RV.section(orders, events, [], NOW, False, stop, tab, acct, hist)
 data = json.loads(c.split('<script type="application/json" id=rv-data>')[1].split("</script>")[0])
-assert data["what"] == "The Kalshi account's total" and data["all"] == "Since the first saved reading"
+assert data["what"] == "The Kalshi account's total" and data["all"] == RV.ACCT["all"] and data["all"].startswith("Since the first saved reading (not profit")
+assert data["nopct"] is True and "%)" not in c.split("id=rv-dv>")[1].split("</span>")[0]   # no percentage for Kalshi's total (2026-12-22)
+assert "What the" in c and "change since" in c and "the bot&#8217;s settled bets" in c and "everything else" in c and "not a profit figure" in c
 assert abs(data["start"] - 10.5) < 1e-9 and abs(RV.value_at(data, NOW) - 9.47) < 1e-9, (data["start"], RV.value_at(data, NOW))
 assert len(data["steps"]) == 5 and all(s[0] <= NOW + 60 for s in data["steps"])   # demo, failed, junk and future lines skipped
 assert len(data["markers"]) == 2 and "Line: Kalshi account total" in c and "account chart starts" not in c
 assert "<p class=acct-v id=rv-v>$9.47</p>" in c and "The bot&#8217;s own value: $26.37" in c
-assert 'aria-label="The Kalshi account&#x27;s total, since the first saved reading"' in c
+assert 'aria-label="The Kalshi account&#x27;s total, since the first saved reading (not profit' in c
 # old readings are thinned to one an hour; the last 48 hours are kept whole
 many = [dict(ts=NOW - 10 * 86400 + 120 * i, env="prod", cash=5.0, portfolio_value=0, ok=True) for i in range(7000)]
 pts = RV.account_points(many, None, NOW)

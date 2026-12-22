@@ -122,3 +122,20 @@ assert 'id=real' in page and "Real money on Kalshi" in page and "real-money view
 assert hashlib.sha256(open(os.environ["LIVE_DB"], "rb").read()).hexdigest() == h0, "live.db changed"
 o2, e2 = D.read_live(); assert len(o2) == 6
 print("real_view: all checks passed")
+
+# day_stop mirrors live.day_stop; account_breakdown adds up (2026-12-22)
+import time as _t
+from datetime import datetime, timezone
+_n = _t.time()
+_o = [dict(env="prod", settled_ts=_n - 100, fill_count=3, paper_id=-5, pnl=-1.0), dict(env="prod", settled_ts=_n - 100, fill_count=9, paper_id=7, pnl=0.1)]
+assert abs(RV.day_stop(_o, _n) - 6.25) < 1e-9 and abs(RV.day_stop(_o[1:], _n) - 2.5) < 1e-9 and abs(RV.day_stop([], _n) - 2.5) < 1e-9
+_o2 = [dict(env="prod", settled_ts=_n - 100, fill_count=2, paper_id=-5, pnl=-1.0)]; assert abs(RV.day_stop(_o2, _n) - 5.0) < 1e-9
+_k = dict(total=20.0, ts=_n, cash=16.0, pv=4.0, ok=True, error=None)
+_pts = [[_n - 3 * 86400, 10.0], [_n, 20.0]]
+_acct = dict(env="prod", ok=True, days=14, fills=[], settlements=[dict(ticker="KXHIGHNY-X", result="no", yes=1, no=0, cost=1.0, revenue=0.0, fee=0.02, bot=False, who="you",
+             time=datetime.fromtimestamp(_n - 3600, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000000Z"))])
+_h = RV.account_breakdown(_pts, _k, _o2, _acct)
+assert "+$10.00" in _h and "the bot&#8217;s settled bets -$1.00" in _h and "your own settled trades -$1.02" in _h and "everything else +$12.02" in _h, _h
+_h2 = RV.account_breakdown(_pts, _k, _o2, dict(env="prod", ok=False))
+assert "unknown (the last snapshot did not list them)" in _h2 and "everything else +$11.00" in _h2, _h2
+print("breakdown ok")

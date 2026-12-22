@@ -23,7 +23,7 @@ yourself in a terminal (not a script); the unlock is recorded both in live.db an
 old live.db cannot undo a later `lock`. Limits on every order: rain markets only, version v3, the market's day has not
 begun, buy only, limit price no higher than the paper price (immediate-or-cancel, so nothing rests on the book), count
 no more than the paper count, one bot order per market (checked on Kalshi too, so a lost or restored live.db cannot
-cause a second order), at most $10 at risk across the whole account (Kalshi's own position figures; missing figures stop
+cause a second order), at most $50 (copies of paper bets $10) at risk across the whole account (Kalshi's own position figures; missing figures stop
 the run), enough cash, a daily loss stop of $2.50, and a pause after a 25% drawdown from the bot's peak. Since
 2026-11-06 (your rule): no "no rain" copy when v3 itself says rain 50% or more (SKIP_NO_FROM; fails closed).
 Since 2026-11-07 (your rules): on real money the 25% drawdown ends the trial: real money locks again, and starting again

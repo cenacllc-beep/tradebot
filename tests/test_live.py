@@ -659,7 +659,7 @@ r=subprocess.run([sys.executable,os.path.join(WORK,"backup.py"),"badlive"],captu
 assert r.returncode==3 and any("badlive" in f and f.startswith("paper_") for f in os.listdir("backups")), r.stdout+r.stderr
 r=subprocess.run([sys.executable,os.path.join(WORK,"dashboard.py"),"--no-open"],capture_output=True,text=True,env=env,encoding="utf-8",errors="replace"); assert r.returncode==0, r.stderr
 html=open("dashboard.html",encoding="utf-8").read(); assert "Kalshi account" in html and "Demo:" in html and "Real:" in html, "account tile"
-assert "At most $%.0f at risk at once."%live.MAX_AT_RISK in html, "the tile names live.py's cap"
+assert "At most $%.0f at risk at once."%REAL_CAP in html, "the tile names live.py's shipped cap"
 
 # ---------- account snapshot (2026-11-18): read-only, Kalshi's own figures for the dashboard ----------
 settings("prod")

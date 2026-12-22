@@ -3136,3 +3136,14 @@ acceptance gate; no research collection or scoring was run for this correction.
   backups in backups\code_pre_r108. SHA-256 checked on the PC; test_plan30 and registry.check() pass there. PLAN30's
   identity record was stored at 23:10Z (before FREEZE_BY), with the frozen hashes above; the Windows settle job makes
   its off-folder copy.
+- 2026-12-22 ~23:45Z dashboard real-money panel (display only; after the user's "we are not 118.06% in profits ... does not
+  take into account the manual trades i placed/lost"): Kalshi's total no longer shows a percentage and is labelled "not
+  profit"; a new line splits its change since the first saved reading into the bot's settled bets, the user's own
+  settled trades (only the ~14 days Kalshi's snapshot lists; "unknown" when the snapshot does not list them) and
+  everything else (deposits, withdrawals, open bets' current value, bets bought before the first reading, older own
+  trades). On the real data: +$11.25 since Nov 27 = bot +$1.53, own trades $0.00 since Dec 8, everything else +$9.72 (a
+  $9.80 cash rise between 12:20 and 13:20 UTC on Dec 19 with no settlement or fill: money added). Also brought
+  real_view's mirrors of live.py up to date after r107 (MAX_AT_RISK $50, day_stop mirror capped at $6.25) and the
+  dashboard tile text; live.py docstring line only. Code review (fresh agent): no blockers; fixed: unknown own trades
+  shown as "unknown" not $0, days clamped, the note names bets bought before the first reading, tests for day_stop parity
+  and the breakdown arithmetic, the docstring wording.

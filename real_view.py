@@ -23,7 +23,7 @@ from datetime import datetime, timedelta, timezone
 import account_alerts as AA   # trades not made by the bot: the same arithmetic as ops/pc_report.py's alert
 
 STAKE = 25.0          # live.STAKE: the user's own money, the base of the value, the daily stop and the end rule
-MAX_AT_RISK = 10.0    # live.MAX_AT_RISK ($10 since 2026-12-02)
+MAX_AT_RISK = 50.0    # live.MAX_AT_RISK ($50 backstop since 2026-12-22; $10 from 2026-12-02)
 DAILY_STOP = 2.5      # live.DAILY_STOP (10% of $25)
 DRAWDOWN = 0.25       # live.DRAWDOWN_PAUSE
 TZ = timezone(timedelta(hours=-4))   # tbcommon.clock: the one zone for shown times (La Paz, UTC-4)
@@ -154,14 +154,23 @@ except Exception:   # only if core cannot load; live.py cannot run then either
         return math.ceil(0.07 * n * p * (1 - p) * 100 - 1e-9) / 100.0
 
 
+def day_stop(orders, now, env="prod"):
+    """live.day_stop: DAILY_STOP times the largest favorites order (contracts) settled in the last 24 hours, at most
+    max(DAILY_STOP, STAKE x DRAWDOWN) = $6.25 (since 2026-12-22)."""
+    k = max([int(o.get("fill_count") or 0) for o in orders if o["env"] == env and (o.get("settled_ts") or -1) >= now - 86400
+             and (o.get("fill_count") or 0) > 0 and (o.get("paper_id") or 0) < 0] or [1])
+    return min(DAILY_STOP * max(1, k), max(DAILY_STOP, STAKE * DRAWDOWN))
+
+
 def stops(orders, events, now):
     """live.stops and the unknown-order hold, as far as live.db shows them: [plain reasons new orders are held]."""
     out = []
     m = last_event(events, "prod", ("mismatch", "reconciled", "resume"))
     if m and m["kind"] == "mismatch":
         out.append("a position on Kalshi differs from the ledger (%s); the next sync clears it if they agree" % (m.get("detail") or ""))
-    if day_pnl(orders, now) <= -DAILY_STOP + 1e-9:
-        out.append("the daily loss stop: %s of settled losses in 24 hours" % usd(DAILY_STOP))
+    ds = day_stop(orders, now)
+    if day_pnl(orders, now) <= -ds + 1e-9:
+        out.append("the daily loss stop: %s of settled losses in 24 hours" % usd(ds))
     v, p, paused = value_track(orders, events)
     if paused:
         out.append("the 25%% drawdown: value %s, peak %s" % (usd(v), usd(p)))
@@ -211,13 +220,15 @@ def tiles(orders, events, now):
         f = 0 if room <= 0 else max(0.0, min(1.0, used / room))
         return '<span class=rbar><i class="%s" style="width:%.0f%%"></i></span>' % ("bad" if f >= 1 else "warn" if f >= warn else "", 100 * f)
 
+    ds = day_stop(orders, now)
     out = [
         ("Open bets", usd(risk), "%d bet%s waiting for Kalshi's result. At most %s at risk at once." % (
             nopen, "" if nopen == 1 else "s", usd(MAX_AT_RISK)) + bar(risk, MAX_AT_RISK), ""),
         ("Settled bets", "%d won, %d lost" % (len(won), len(settled) - len(won)),
          "Net %s, fees included. Fees paid on all bets so far: %s." % (plus(net), usd(fees)), ""),
-        ("Daily loss stop", usd(max(0.0, -dp)) + " of " + usd(DAILY_STOP),
-         ("Net loss of bets settled in the last 24 hours. At %s, no new orders for the day." % usd(DAILY_STOP)) + bar(max(0.0, -dp), DAILY_STOP), "neg" if dp <= -DAILY_STOP + 1e-9 else ""),
+        ("Daily loss stop", usd(max(0.0, -dp)) + " of " + usd(ds),
+         ("Net loss of bets settled in the last 24 hours. At %s, no new orders for the day (it grows with the bet size, up to %s)."
+          % (usd(ds), usd(max(DAILY_STOP, STAKE * DRAWDOWN)))) + bar(max(0.0, -dp), ds), "neg" if dp <= -ds + 1e-9 else ""),
         ("25% end rule", usd(max(0.0, v - floor)) + " to go",
          ("The real-money trial ends if the value falls below %s (25%% under its peak)." % usd(floor)) + bar(peak - v, peak - floor), "neg" if paused else ""),
     ]
@@ -318,7 +329,7 @@ function headline(v,base,label){var ch=v-base,d=$('rv-d');
   $('rv-v').textContent=money(v);
   d.className='acct-d '+(ch>0.004?'pos':(ch<-0.004?'neg':''));
   d.querySelector('.arr').textContent=ch>0.004?'▲':(ch<-0.004?'▼':'');
-  $('rv-dv').textContent='$'+Math.abs(ch).toFixed(2)+' ('+(base?Math.abs(ch/base*100):0).toFixed(2)+'%)';
+  $('rv-dv').textContent='$'+Math.abs(ch).toFixed(2)+(D.nopct?'':' ('+(base?Math.abs(ch/base*100):0).toFixed(2)+'%)');
   $('rv-sg').textContent=ch>0.004?'up ':(ch<-0.004?'down ':'no change ');
   $('rv-per').textContent=label}
 var view=null;
@@ -377,7 +388,7 @@ var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeou
 BOT = dict(what="The bot's real-money value", all="Since the first real order",
            note='The bot&#8217;s value: your $25 plus the net of settled bets, as live.py counts it for its stops. It moves only when '
                 'Kalshi settles a bet.')
-ACCT = dict(what="The Kalshi account's total", all="Since the first saved reading",
+ACCT = dict(what="The Kalshi account's total", all="Since the first saved reading (not profit: deposits, withdrawals and your own trades are in it)",
             note='Kalshi&#8217;s own total: cash plus open positions as Kalshi marks them, one point per reading. It includes trades '
                  'made outside the bot; the markers are the bot&#8217;s own bets.')
 NO_ORDERS = '<p class=note>No real orders yet. The first ones appear here after an evening scan.</p>'
@@ -433,7 +444,36 @@ def account_data(pts, orders, events, now):
     bot = chart_data(orders, events, now)
     steps = [[pts[i][0], pts[i][1] - pts[i - 1][1]] for i in range(1, len(pts))]
     return dict(t0=pts[0][0], first=pts[0][0], now=max(now, pts[-1][0]), start=pts[0][1], steps=steps,
-                markers=bot["markers"] if bot else [], what=ACCT["what"], all=ACCT["all"])
+                markers=bot["markers"] if bot else [], what=ACCT["what"], all=ACCT["all"], nopct=True)
+
+
+def account_breakdown(pts, k, orders, acct):
+    """Why Kalshi's total changed since the first saved reading (2026-12-22, after the user pointed out that "+118%"
+    counted a deposit and ignored his own trades): the bot's settled bets, his own settled trades (only what the snapshot
+    still lists, about 14 days), and the rest (deposits, withdrawals, open positions' current marks, older own trades),
+    which no reading can split further. Presentation only."""
+    t0, v0 = pts[0]
+    ch = k["total"] - v0
+    bot = sum(o.get("pnl") or 0 for o in orders if o["env"] == "prod" and o.get("settled_ts") is not None and t0 < o["settled_ts"] <= k["ts"])
+    fills = [x for x in (acct.get("fills") or []) if isinstance(x, dict)] if isinstance(acct, dict) else []
+    sets = [x for x in (acct.get("settlements") or []) if isinstance(x, dict)] if isinstance(acct, dict) else []
+    days = _finite(acct.get("days")) if isinstance(acct, dict) else None
+    days = 14 if days is None or days < 1 else days
+    known_from = max(t0, k["ts"] - days * 86400)
+    listed = isinstance(acct, dict) and acct.get("ok") is True and isinstance(acct.get("fills"), list) and isinstance(acct.get("settlements"), list)
+    mine, _, _, why = AA._window(fills, sets, known_from, k["ts"]) if listed else (0.0, 0, 0, [])
+    rest = ch - bot - mine
+    since = datetime.fromtimestamp(t0, TZ).strftime("%b %d").replace(" 0", " ")
+    part = datetime.fromtimestamp(known_from, TZ).strftime("%b %d").replace(" 0", " ")
+    return ('<p class=rv-k><b>What the %s change since %s is made of:</b> the bot&#8217;s settled bets %s; your own settled trades %s%s; '
+            'everything else %s <span class=note>(deposits, withdrawals, the current value of open bets, bets bought before %s%s; '
+            'Kalshi does not tell the bot which). This is not a profit figure: the bot&#8217;s own result is its value below.</span></p>') % (
+        e(AA.money(ch)), e(since), e(AA.money(bot)), "approximately " if (why and listed) else "",
+        ("unknown (the last snapshot did not list them)" if not listed else e(AA.money(mine)) + (
+            " (known from %s only: Kalshi&#8217;s list goes back %d days)" % (e(part), int(days))
+            if known_from > t0 + 3600 else "")),
+        e(AA.money(rest)) if listed else e(AA.money(ch - bot)), e(since),
+        ", and your own trades before %s" % e(part) if (listed and known_from > t0 + 3600) else (", and your own trades" if not listed else ""))
 
 
 def account_head(k, orders, events, now):
@@ -467,7 +507,7 @@ def _value_chart(d, mode, sub=""):
     line = '<span><i style="background:var(--ink2,#666);border-radius:2px;height:3px;vertical-align:3px"></i>Line: Kalshi account total</span>' if mode is ACCT else ""
     return ('<p class=acct-v id=rv-v>%s</p>'
             '<p class="acct-d %s" id=rv-d><span class=arr aria-hidden=true>%s</span><span class=sr id=rv-sg>%s </span>'
-            '<span id=rv-dv>$%.2f (%.2f%%)</span> <span class=per id=rv-per>%s (%s) \u00b7 from %s</span></p>%s'
+            '<span id=rv-dv>$%.2f%s</span> <span class=per id=rv-per>%s (%s) \u00b7 from %s</span></p>%s'
             '<div class="acct-chart rv-static %s" id=rv-chart>%s</div>'
             '<div class="rrng %s" id=rv-rng role=group aria-label="Time range for the real-money chart" hidden>%s</div>'
             '<p class=rleg>%s<span><i style="background:#3b7ddd"></i>Bets placed</span><span><i style="background:var(--good,#0ca30c)"></i>Settled, net won</span>'
@@ -475,7 +515,8 @@ def _value_chart(d, mode, sub=""):
             '<p class=note>%s<span class=rv-js hidden> Drag across the chart (or use the arrow keys) to read past values; hover over or tap a marker to see the bets.</span></p>'
             '<script type="application/json" id=rv-data>%s</script>') % (
         usd(v1), "pos" if ch > 0.004 else "neg" if ch < -0.004 else "", "\u25b2" if ch > 0.004 else "\u25bc" if ch < -0.004 else "",
-        "up" if ch > 0.004 else "down" if ch < -0.004 else "no change", abs(ch), abs(ch) / v0 * 100 if v0 else 0.0, e(mode["all"]), first, usd(v0),
+        "up" if ch > 0.004 else "down" if ch < -0.004 else "no change", abs(ch),
+        "" if d.get("nopct") else " (%.2f%%)" % (abs(ch) / v0 * 100 if v0 else 0.0), e(mode["all"]), first, usd(v0),
         sub, tone, static_svg(d), tone,
         "".join('<button type=button data-r="%s" aria-pressed=%s>%s</button>' % (r, "true" if r == "ALL" else "false", r)
                 for r in ("1D", "1W", "1M", "ALL")), line, mode["note"], js)
@@ -495,7 +536,7 @@ def chart(orders, events, now, account=None, history=None):
     head = account_head(k, orders, events, now)
     pts = account_points(history, k, now)
     if len(pts) >= 2:
-        return _value_chart(account_data(pts, orders, events, now), ACCT, head)
+        return _value_chart(account_data(pts, orders, events, now), ACCT, account_breakdown(pts, k, orders, account) + head)
     out = ['<p class=acct-v>%s</p>' % e(usd(k["total"])), head,
            '<p class=note>The account chart starts once two readings are saved (one per snapshot). Until then the chart below is '
            'the bot&#8217;s own value.</p>']
