@@ -212,10 +212,10 @@ assert len(F.posts())==3, out
 print("skips ok")
 
 # 5. the cap uses Kalshi's own exposure (resting buys too); cash; missing fields and exchange errors stop everything
-assert live.MAX_AT_RISK==10.0 and live.STAKE==25.0 and abs(live.DAILY_STOP-2.5)<1e-9   # the cap is $10 since 2026-12-02 (user; $50 from 2026-11-11); the loss stops stay on his own $25
-F.set_total(live.MAX_AT_RISK-0.5); t="KXRAINDCA-26OCT15-T0"; new(t,n=5)
+assert live.MAX_AT_RISK==50.0 and live.STAKE==25.0 and abs(live.DAILY_STOP-2.5)<1e-9   # $50 since 2026-12-22 (a backstop for the weather-pool sizing; copies keep $10); the drawdown rule stays on his own $25
+F.set_total(live.COPY_MAX_AT_RISK-0.5); t="KXRAINDCA-26OCT15-T0"; new(t,n=5)
 out,_=run(live.mirror); assert row(t)[5]=="executed" and row(t)[3]==1, (out,row(t))
-F.set_total(live.MAX_AT_RISK-0.1); t="KXRAINATL-26OCT15-T0"; new(t)
+F.set_total(live.COPY_MAX_AT_RISK-0.1); t="KXRAINATL-26OCT15-T0"; new(t)
 out,_=run(live.mirror); assert row(t)[5]=="skipped" and "no room" in out, out
 F.set_total(None); F.balance=30; t="KXRAINHOU-26OCT15-T0"; new(t)   # the fake's balance is in cents: $0.30 of cash
 out,_=run(live.mirror); assert row(t)[5]=="skipped" and "cash $0.30" in row(t)[13], (out,row(t))
@@ -240,7 +240,7 @@ print("cap ok")
 # would be skipped for "no room" before reaching the rule under test. They run under a larger TEST-ONLY cap (the old
 # $50), restored to live.py's own value in section 12, after its demo test orders (the cap itself is tested above
 # with the real value, and again in section 12).
-REAL_CAP=live.MAX_AT_RISK; live.MAX_AT_RISK=50.0
+REAL_CAP=live.MAX_AT_RISK; live.MAX_AT_RISK=50.0; assert live.COPY_MAX_AT_RISK==10.0; live.COPY_MAX_AT_RISK=50.0   # copy tests below were written for a $50 room
 
 # 6. rejected, unknown (answer lost after Kalshi placed it), unknown (never arrived), 5xx, incomplete answers, a crash mid-send
 F.mode="reject"; t="KXRAINSFO-26OCT15-T0"; new(t); out,_=run(live.mirror)
@@ -594,7 +594,9 @@ for args in (("no","KXRAINZZZ-26OCT15-T0"),("no","KXRAINLIT-26OCT15-T0")):
     out,code=run(live.demo_order,*args); assert code and "No order on" in str(code) and len(F.posts())==n0, (args,code)
 # the real $10 cap again from here on: with the earlier sections' test orders still open in live.db (over $10), a demo
 # test order is refused before anything is sent
-live.MAX_AT_RISK=REAL_CAP; assert live.MAX_AT_RISK==10.0
+assert REAL_CAP==50.0   # the shipped cap since 2026-12-22 (a backstop for the weather-pool sizing)
+live.MAX_AT_RISK=10.0   # the rest of this file was written for a $10 cap: kept as a test value, so the cap checks still bite
+live.COPY_MAX_AT_RISK=10.0
 out,code=run(live.demo_order); assert code and "more than $10 at risk" in str(code) and len(F.posts())==n0, (out,code)
 key_lines=ED_TEXT.strip().splitlines()
 # from PowerShell ISE on Windows (not a terminal), setup opens its own console window instead of failing
@@ -822,6 +824,66 @@ for x in ("AAA","KKK","LLL","MMM","AA0","AA1"): F.markets["KXRAIN-26DEC10-"+x]=m
 F.markets["KXRAIN-26DEC10-BBB"]=mk("KXRAIN-26DEC10-BBB",bid=0.06,ask=0.08)
 pn=len(F.posts()); out,_=run(live.mirror)
 assert "drift" in out and len(F.posts())-pn==1 and F.posts()[-1][3]["ticker"]=="KXRAIN-26DEC10-BBB", out
+# weather-pool sizing (the user's choice of 2026-12-22): the cash on shard 0 is split evenly over the picks still to buy
+assert live.FAV_SIZING=="pool" and live.WEATHER_SHARD=="0" and live.FAV_MAX_N==50
+assert live.fav_count(0.90,2.40)==2 and live.fav_count(0.90,1.82)==2 and live.fav_count(0.90,1.81)==1   # 2 x 90c + 2c fee = $1.82
+assert live.fav_count(0.90,0.91)==1 and live.fav_count(0.90,0.90)==0 and live.fav_count(0.90,1000)==50 and live.fav_count(0,5)==0
+class _B:
+    def __init__(s,j,err=False): s.j,s.err=j,err
+    def get(s,ep,params=None):
+        if s.err: raise live.ExchangeError("down")
+        return s.j
+assert live.shard_cash(_B({"balance":900,"balance_breakdown":[{"exchange_index":2,"balance":"4.88"},{"exchange_index":0,"balance":"9.62"}]}))==9.62
+assert live.shard_cash(_B({"balance":900})) is None and live.shard_cash(_B({},err=True)) is None
+assert live.shard_cash(_B({"balance_breakdown":[{"exchange_index":0,"balance":"nan"}]})) is None
+assert live.shard_cash(_B({"balance_breakdown":[{"exchange_index":0,"balance":"-1"}]})) is None
+fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
+for x in ("AAA","KKK","LLL","MMM","AA0","AA1"): F.markets["KXRAIN-26DEC10-"+x]=mk("KXRAIN-26DEC10-"+x,bid=0.89,ask=0.90)
+F.markets["KXRAIN-26DEC10-BBB"]=mk("KXRAIN-26DEC10-BBB",bid=0.06,ask=0.08)
+real_sc=live.shard_cash; live.shard_cash=lambda cl: 9.62   # 5 picks: $1.92 each, so 2 contracts at 90c ($1.82) or 94c ($1.90)
+pn=len(F.posts()); out,_=run(live.mirror)
+P=F.posts()[pn:]
+assert len(P)==5 and all(b["count"]=="2.00" for b in [x[3] for x in P]), (out,[x[3]["count"] for x in P])
+assert "weather pool $9.62 split over the picks" in out and "2 contracts from the weather pool" in fl.execute("select note from orders where status='executed' limit 1").fetchone()[0], out
+# a skipped pick leaves its share in the pool for the picks after it: $4.00 over 5 picks is $0.80 (too little for one
+# contract) for the first, then $1.00 each for the other 4, which are bought; the whole pool is used, never more
+fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
+live.shard_cash=lambda cl: 4.00
+pn=len(F.posts()); out,_=run(live.mirror)
+P=[x[3] for x in F.posts()[pn:]]
+spent=fl.execute("select coalesce(sum(cost+fees),0) from orders where status='executed'").fetchone()[0]
+assert "pool share $0.80" in out and len(P)==4 and all(b["count"]=="1.00" for b in P) and spent<=4.00+1e-9, (out,spent)
+live.shard_cash=lambda cl: 0.0   # an empty pool: nothing at all
+fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
+pn=len(F.posts()); out,_=run(live.mirror); assert len(F.posts())==pn and "no room" in out, out
+fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
+live.shard_cash=lambda cl: None   # unreadable: one contract each (fails safe)
+pn=len(F.posts()); out,_=run(live.mirror)
+assert len(F.posts())-pn==5 and all(x[3]["count"]=="1.00" for x in F.posts()[pn:]) and "weather pool unreadable" in out, out
+live.shard_cash=real_sc
+# place(): more than FAV_MAX_N refused; with FAV_SIZING "one", more than 1 refused
+fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
+k0,_,t0,sd0,a0,_,_=live.fav_rows(0)[0]; c0=live.cents_for(a0)
+for n_,mode in ((51,"pool"),(2,"one")):
+    live.FAV_SIZING=mode
+    try: live.place(cl_,c_,"demo",k0,t0,sd0,n_,c0,"t"); raise AssertionError((n_,mode))
+    except live.ExchangeError as e_: assert "does not match" in str(e_), e_
+live.FAV_SIZING="pool"
+try: live.place(cl_,c_,"demo",k0,t0,sd0,15,c0,"t"); raise AssertionError("cap")   # 15 x 90c+ is over the $10 test cap
+except live.ExchangeError as e_: assert "over the $10 cap" in str(e_), e_
+# the daily loss stop scales with the largest favorites order settled in the last 24 hours (copies keep $2.50)
+L2=live.ldb()
+L2.execute("insert into orders(ts,env,paper_id,ticker,side,count,limit_cents,status,fill_count,cost,fees,result,pnl,settled_ts) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+           (time.time(),"demo",-7,"KXRAIN-X","yes",2,90,"executed",2,1.8,0.02,"no",-1.82,time.time()))
+L2.commit(); assert abs(live.day_stop(L2,"demo")-5.0)<1e-9 and live.stops(L2,"demo") is None   # -1.82 of a $5.00 stop (2 contracts)
+L2.execute("update orders set pnl=-5.1 where ticker='KXRAIN-X'"); L2.commit()
+assert "daily loss stop" in (live.stops(L2,"demo") or "") and "$5.00" in live.stops(L2,"demo")
+L2.execute("update orders set fill_count=13 where ticker='KXRAIN-X'"); L2.commit()
+assert abs(live.day_stop(L2,"demo")-6.25)<1e-9   # never above 25% of the $25 stake (review 2026-12-22)
+L2.execute("update orders set fill_count=2 where ticker='KXRAIN-X'"); L2.commit()
+L2.execute("update orders set settled_ts=? where ticker='KXRAIN-X'",(time.time()-2*86400,)); L2.commit()
+assert abs(live.day_stop(L2,"demo")-2.5)<1e-9
+L2.execute("delete from orders where ticker='KXRAIN-X'"); L2.commit(); L2.close()
 fl.close(); fp.close(); c_.close()
 live.PAPER,live.LIVE_DB=old_paper,old_live
 print("favorites ok")

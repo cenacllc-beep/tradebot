@@ -3095,3 +3095,20 @@ acceptance gate; no research collection or scoring was run for this correction.
   noise, both still lose). Caveats: Coinbase agreed with Kalshi's result in 97.2%/97.4% of windows (just above the 97%
   floor); TimesFM had about 400 clipped windows per asset (pre-registered); these windows were read by PLAN15-18.
   No corrections to the result files. registry.py: PLAN27 FAILED. Stopped; not re-run (section 11a).
+- 2026-12-22 ~23:00Z live.py favorites sizing (the user's choice of 2026-12-22 17:47 New York: "let start compounding and
+  betting maximum on what we know works right now"; asked in so many words, he answered "Bet the whole weather pool" and
+  "Scale stops with bets", after being told one loss costs about 20% and two can end the trial at the 25% drawdown):
+  FAV_SIZING = "pool" splits the cash on Kalshi's weather shard (exchange index 0) evenly over each evening's picks still
+  to buy, as whole contracts with their fee (a skipped pick's share passes to the rest; FAV_MAX_N = 50 an order; one
+  contract if the shard's cash is unreadable); MAX_AT_RISK $10 -> $50 (a backstop, the level he set on 2026-11-11); the
+  daily loss stop is $2.50 times the largest favorites order (contracts) settled in the last 24 hours (live.day_stop;
+  copies keep $2.50). The 25% drawdown end rule, the $25 STAKE, the 85-97c rule, 5 a night, the dual-side guard and every
+  lock are unchanged. Status at the change: favorites 26 won, 0 lost, +$1.92 real; PLAN25 C 45 of 45 on paper (11 market
+  days; the 40-day check is mid-January). tests/test_live.py extended (pool split, skip roll-forward, empty and unreadable
+  pool, place() limits, scaled stop); CLAUDE.md section 3a updated.
+  Code review (fresh agent, agents/code-reviewer.md): no blockers (spending bounded by the pool share, the cap and cash;
+  partial, zero and rejected fills safe; client order ids still prevent doubles; tests pass). Fixed before commit: A)
+  place() now checks the cap for favorites orders itself; B) the scaled daily stop is capped at $6.25 (25% of $25), so one
+  large order cannot switch it off; C) copies of paper bets keep the $10 cap (COPY_MAX_AT_RISK); D) CLAUDE.md says the
+  split covers the picks known at that run; tests for the cap in place(), the $6.25 ceiling and 2-contract scaling; stale
+  docstring and test comment. Left: skip rows record count 1 (ledger readability only).
