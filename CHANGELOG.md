@@ -3191,3 +3191,11 @@ acceptance gate; no research collection or scoring was run for this correction.
   paper.db opened only when the week look is due, its failure never skips the looks; list-form outcomePrices; markets
   without an id skipped; tests for these, DST dates and Wellington's UTC+13. Not done: tests of the 40/100-day looks
   beyond "not due" (same code as PLAN30's, which is tested).
+- 2026-12-23 23:54Z r111 deployed to the PC (before 8:15 PM La Paz, outside the scan window): research/PLAN31.md,
+  research/plan31.py, tests/test_plan31.py (new), run.bat and registry.py (the PC's copies matched their previous
+  commits), tests/run_all.py (the PC keeps its own shorter list: only the PLAN31 line added to it, the repository's list
+  not copied over). Backups in backups\code_pre_r111. SHA-256 checked (PLAN31.md 12c187a1, plan31.py 78a248ed, run.bat
+  559a9996, registry 29fe9094); run.bat CRLF; test_plan31 and test_audit pass with the PC's Python 3.13. `plan31.py
+  snap` run once by hand at 23:55Z: 178 open events, no window open, identity record stored (23:55:19Z, hashes match the
+  freeze), off-folder copy in Documents\tradebot_backups\plan31\results. The first quotes come from the hourly run at
+  05:20Z (Wellington's Dec 25 window).
