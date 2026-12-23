@@ -3161,3 +3161,7 @@ acceptance gate; no research collection or scoring was run for this correction.
   with the reason. Code review (fresh agent): no blockers (GETs only, key read only by live.py, escaping, Python 3.8);
   fixed: the result also shows before the account chart has two readings, the failure reason is kept and printed, the
   fee wording, pending deposits counted. Not done: caching the funding GETs (3 extra GETs an hour is little).
+- 2026-12-23 05:10Z r110 deployed to the PC (after 1 AM La Paz): live.py (funding read in the snapshot), real_view.py
+  (Your overall result), tests/test_live.py, tests/test_real_view.py. The PC's copies matched their previous commits;
+  backups in backups\code_pre_r110; SHA-256 checked (live 37a67e82, real_view 43a94712); both tests pass on the PC's
+  files (bridge shell). The first snapshot with funding is the 1:20 AM La Paz hourly run.
