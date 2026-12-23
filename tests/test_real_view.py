@@ -139,3 +139,10 @@ assert "+$10.00" in _h and "the bot&#8217;s settled bets -$1.00" in _h and "your
 _h2 = RV.account_breakdown(_pts, _k, _o2, dict(env="prod", ok=False))
 assert "unknown (the last snapshot did not list them)" in _h2 and "everything else +$11.00" in _h2, _h2
 print("breakdown ok")
+
+# lifetime result from Kalshi's funding lists (2026-12-22)
+_l = RV.lifetime(dict(total=20.75, ts=_n), dict(funding=dict(deposits=35.0, deposit_fees=0.5, deposits_n=2, withdrawals=3.0, withdrawal_fees=0.0, withdrawals_n=1, credits=25.0, credits_n=1)))
+assert "Your overall result: <span class=neg>-$36.25</span>" in _l and "$57.00 you put in" in _l and "deposits $35.00 ($0.50 in deposit fees shown, not added to what you put in)" in _l and "less withdrawals $3.00" in _l, _l
+assert "unknown" in RV.lifetime(dict(total=1.0, ts=_n), dict(ok=True)) and "403 forbidden" in RV.lifetime(dict(total=1.0, ts=_n), dict(funding_error="ExchangeError: 403 forbidden"))
+assert "1 deposit still pending" in RV.lifetime(dict(total=1.0, ts=_n), dict(funding=dict(deposits=1.0, withdrawals=0.0, credits=0.0, deposits_pending=1))) and "unknown" in RV.lifetime(dict(total=1.0, ts=_n), dict(funding=dict(deposits="x")))
+print("lifetime ok")

@@ -920,7 +920,39 @@ def account_snapshot(cl,c,env,t=None):
                          yes=_f(x,"yes_count"),no=_f(x,"no_count"),cost=cost,revenue=rev,fee=_f(x,"fee_cost"),bot=who=="bot",who=who))
     fills.sort(key=lambda r: r["time"] or "",reverse=True); sets.sort(key=lambda r: r["time"] or "",reverse=True)
     return dict(env=env,ts=t,ok=True,error=None,cash=cash,portfolio_value=pv,cash_by_shard=shards,cash_by_shard_check=shard_check,positions=pos,fills=fills,settlements=sets,
-                days=SNAPSHOT_DAYS)
+                days=SNAPSHOT_DAYS,**funding_fields(cl))
+def funding_fields(cl):
+    try: return dict(funding=funding(cl,strict=True),funding_error=None)
+    except Exception as e: return dict(funding=None,funding_error=safe("%s: %s"%(type(e).__name__,e))[:200])
+def funding(cl,strict=False):
+    """Money put into and taken out of the account, all time (2026-12-22, the user's "can't you get the needed info from
+    'your activity' section?"): Kalshi's GET /portfolio/deposits, /portfolio/withdrawals (amount_cents, fee_cents,
+    status) and /portfolio/credit_history (amount_dollars, status; promotional credits), applied rows only. GETs only;
+    any failure gives None (the dashboard then says it is unknown), never a failed snapshot."""
+    def cents(rows,st="applied"):
+        a=f_=0.0; n=0
+        for x in rows:
+            if not isinstance(x,dict) or x.get("status")!=st: continue
+            try: a+=float(x.get("amount_cents") or 0)/100; f_+=float(x.get("fee_cents") or 0)/100; n+=1
+            except (TypeError,ValueError): raise ExchangeError("a deposit or withdrawal amount is not a number")
+        return a,f_,n
+    try:
+        drows=_pages(cl,"/portfolio/deposits","deposits",{"limit":500})
+        d,df,dn=cents(drows)
+        dp=sum(1 for x in drows if isinstance(x,dict) and x.get("status")=="pending")
+        w,wf,wn=cents(_pages(cl,"/portfolio/withdrawals","withdrawals",{"limit":500}))
+        cr=0.0; cn=0
+        for x in _pages(cl,"/portfolio/credit_history","credits",{"limit":1000}):
+            if isinstance(x,dict) and x.get("status")=="applied":
+                v=float(x.get("amount_dollars") or 0)
+                if not math.isfinite(v): raise ExchangeError("a credit amount is not a number")
+                cr+=v; cn+=1
+        if not all(math.isfinite(v) for v in (d,df,w,wf,cr)): raise ExchangeError("a funding total is not a number")
+        return dict(deposits=round(d,2),deposit_fees=round(df,2),deposits_n=dn,deposits_pending=dp,withdrawals=round(w,2),withdrawal_fees=round(wf,2),
+                    withdrawals_n=wn,credits=round(cr,2),credits_n=cn)
+    except Exception:   # never fails the snapshot: the dashboard says "unknown" (with the reason, via funding_fields)
+        if strict: raise
+        return None
 def _write_json(path,obj):
     os.makedirs(os.path.dirname(path),exist_ok=True)
     tmp=path+".%d.tmp"%os.getpid()   # one temp file per process: the hourly job and `run dashboard live` can overlap
@@ -984,6 +1016,10 @@ def snapshot(path=None):
     print("live (%s): account snapshot: cash $%.2f, %d open position%s, %d fill%s in %d days (%d not by the bot)"%(
         env,snap["cash"],len(snap["positions"]),"" if len(snap["positions"])==1 else "s",len(snap["fills"]),
         "" if len(snap["fills"])==1 else "s",SNAPSHOT_DAYS,man))
+    fu=snap.get("funding")
+    if fu: print("  money in and out (Kalshi, all time): deposits $%.2f (%d), withdrawals $%.2f (%d), credits $%.2f (%d)"%(
+        fu["deposits"],fu["deposits_n"],fu["withdrawals"],fu["withdrawals_n"],fu["credits"],fu["credits_n"]))
+    else: print("  money in and out: unknown (%s)"%(snap.get("funding_error") or "not read"))
     if snap.get("cash_by_shard"):
         print("  cash by exchange shard (an order spends only its market's shard): "+", ".join(
             "%s $%.2f"%(x["exchange_index"],x["cash"]) for x in snap["cash_by_shard"])+

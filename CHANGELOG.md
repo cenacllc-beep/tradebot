@@ -3152,3 +3152,12 @@ acceptance gate; no research collection or scoring was run for this correction.
   matched their previous commits; backups in backups\code_pre_r109; SHA-256 checked (real_view ab27e20b, dashboard
   2634c508, live 32da0b92); test_real_view and test_live pass on the PC's files. The dashboard picks it up at the next
   scan, settle or hourly run.
+- 2026-12-23 ~01:50Z "Your overall result" on the dashboard (the user's "do the needed updates for the dashboard", then
+  "can't you get the needed info from 'your activity' section?" and "Yes, count it" for the $25 promotional credit):
+  live.py's read-only snapshot also reads Kalshi's all-time GET /portfolio/deposits, /portfolio/withdrawals and
+  /portfolio/credit_history (applied rows; totals and counts only, no row details) into account.json "funding" (or
+  funding_error, never a failed snapshot) and prints a "money in and out" line; real_view shows Kalshi's total minus
+  (deposits + credits - withdrawals), with deposit fees shown but not added and pending deposits noted, or "unknown"
+  with the reason. Code review (fresh agent): no blockers (GETs only, key read only by live.py, escaping, Python 3.8);
+  fixed: the result also shows before the account chart has two readings, the failure reason is kept and printed, the
+  fee wording, pending deposits counted. Not done: caching the funding GETs (3 extra GETs an hour is little).

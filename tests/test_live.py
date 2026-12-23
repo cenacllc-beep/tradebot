@@ -682,6 +682,15 @@ def snap_request(method,url,headers=None,params=None,json=None,timeout=None):
         assert params.get("min_ts") and params["min_ts"]<time.time()-13*86400
         return Resp(200,{"fills":[{"order_id":bot_oid,"ticker":bot_t,"outcome_side":"yes","action":"buy","count_fp":"2.00","yes_price_dollars":"0.1600","no_price_dollars":"0.8400","fee_cost":"0.0188","is_taker":True,"created_time":"2026-11-18T00:56:17Z"},
                                   {"order_id":"app-1","ticker":"KXBTC15M-26NOV18-X","outcome_side":"no","action":"buy","count_fp":"5.00","yes_price_dollars":"0.5000","no_price_dollars":"0.5000","fee_cost":"0.0875","is_taker":True,"created_time":"2026-11-18T01:00:00Z"}],"cursor":""})
+    if ep=="/portfolio/deposits":
+        return Resp(200,{"deposits":[{"id":"d1","status":"applied","type":"debit","amount_cents":2500,"fee_cents":50,"created_ts":1},
+                                     {"id":"d2","status":"applied","type":"ach","amount_cents":1000,"fee_cents":0,"created_ts":2},
+                                     {"id":"d3","status":"failed","type":"ach","amount_cents":9900,"fee_cents":0,"created_ts":3}],"cursor":""})
+    if ep=="/portfolio/withdrawals":
+        return Resp(200,{"withdrawals":[{"id":"w1","status":"applied","type":"ach","amount_cents":300,"fee_cents":0,"created_ts":4},
+                                        {"id":"w2","status":"pending","type":"ach","amount_cents":700,"fee_cents":0,"created_ts":5}],"cursor":""})
+    if ep=="/portfolio/credit_history":
+        return Resp(200,{"credits":[{"credit_id":"c1","type":"promo","status":"applied","amount_dollars":"25.0000","reason":"welcome","created_time":"2026-11-11T00:00:00Z"}],"cursor":""})
     if ep=="/portfolio/settlements":
         return Resp(200,{"settlements":[{"ticker":"KXETH15M-26NOV14-Y","market_result":"no","yes_count_fp":"10.00","yes_total_cost_dollars":"5.0000","no_count_fp":"0.00","no_total_cost_dollars":"0.0000","revenue":0,"settled_time":"2026-11-14T20:00:00Z","fee_cost":"0.1750"}],"cursor":""})
     return orig(method,url,headers,params,json,timeout)
@@ -694,6 +703,14 @@ assert len(F.posts())==posts_before and open(live.LIVE_DB,"rb").read()==db_befor
 assert all(m=="GET" for m,_,_ in seen)
 A=json.load(open(ACC))
 assert A["ok"] and A["env"]=="prod" and abs(A["cash"]-8.15)<1e-9 and abs(A["portfolio_value"]-0.32)<1e-9, A
+assert A["funding_error"] is None and A["funding"]==dict(deposits=35.0,deposit_fees=0.5,deposits_n=2,deposits_pending=0,withdrawals=3.0,withdrawal_fees=0.0,withdrawals_n=1,credits=25.0,credits_n=1), A["funding"]
+assert "money in and out (Kalshi, all time): deposits $35.00 (2), withdrawals $3.00 (1), credits $25.00 (1)" in out, out
+class _BadFunding:
+    def get(s,ep,params=None): raise live.ExchangeError("403 forbidden")
+assert live.funding(_BadFunding()) is None and "403 forbidden" in live.funding_fields(_BadFunding())["funding_error"] and live.funding_fields(_BadFunding())["funding"] is None
+class _OddFunding:
+    def get(s,ep,params=None): return {"deposits":[{"status":"applied","amount_cents":"x"}],"withdrawals":[],"credits":[],"cursor":""}
+assert live.funding(_OddFunding()) is None
 assert A["cash_by_shard"]==[{"exchange_index":"0","cash":0.65},{"exchange_index":"2","cash":7.5}], A["cash_by_shard"] and A["cash_by_shard_check"]=="ok"
 assert "cash by exchange shard (an order spends only its market's shard): 0 $0.65, 2 $7.50" in out, out
 assert [p_["ticker"] for p_ in A["positions"]]==[bot_t,"KXBTC15M-26NOV18-X"], "flat positions are left out"

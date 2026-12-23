@@ -447,6 +447,32 @@ def account_data(pts, orders, events, now):
                 markers=bot["markers"] if bot else [], what=ACCT["what"], all=ACCT["all"], nopct=True)
 
 
+def lifetime(k, acct):
+    """Your overall result (2026-12-22, the user's choice: count the promotional credit as money put in): Kalshi's
+    total now minus deposits and credits plus withdrawals, all time, from the snapshot's funding (Kalshi's deposit,
+    withdrawal and credit lists, applied only). Unknown when the snapshot has no funding. Presentation only."""
+    fu = acct.get("funding") if isinstance(acct, dict) else None
+    if not isinstance(fu, dict):
+        why = acct.get("funding_error") if isinstance(acct, dict) else None
+        return ('<p class=rv-k><b>Your overall result:</b> unknown <span class=note>(Kalshi&#8217;s deposit, withdrawal and '
+                'credit lists were not read in the last snapshot%s)</span></p>') % (": " + e(str(why)[:120]) if why else "")
+    try:
+        d, w, c = float(fu["deposits"]), float(fu["withdrawals"]), float(fu["credits"])
+        df, wf = float(fu.get("deposit_fees") or 0), float(fu.get("withdrawal_fees") or 0)
+    except (KeyError, TypeError, ValueError):
+        return '<p class=rv-k><b>Your overall result:</b> unknown <span class=note>(the funding figures could not be read)</span></p>'
+    put = d + c - w
+    res = k["total"] - put
+    return ('<p class=rv-k><b>Your overall result: <span class=%s>%s</span></b> <span class=note>(Kalshi&#8217;s total %s minus '
+            '%s you put in: deposits %s%s plus credits %s%s; all time, from Kalshi&#8217;s own records%s. This includes your '
+            'own trades and the bot&#8217;s.)</span></p>') % (
+        "pos" if res > 0.004 else "neg" if res < -0.004 else "", e(AA.money(res)), e(usd(k["total"])), e(usd(put)), e(usd(d)),
+        (" (%s in deposit fees shown, not added to what you put in)" % e(usd(df))) if df > 0.004 else "", e(usd(c)),
+        (", less withdrawals %s%s" % (e(usd(w)), (" (%s in fees)" % e(usd(wf))) if wf > 0.004 else "")) if w > 0.004 else "",
+        ("; %d deposit%s still pending (not counted yet)" % (fu.get("deposits_pending"), "" if fu.get("deposits_pending") == 1 else "s"))
+        if isinstance(fu.get("deposits_pending"), int) and fu.get("deposits_pending") > 0 else "")
+
+
 def account_breakdown(pts, k, orders, acct):
     """Why Kalshi's total changed since the first saved reading (2026-12-22, after the user pointed out that "+118%"
     counted a deposit and ignored his own trades): the bot's settled bets, his own settled trades (only what the snapshot
@@ -536,8 +562,8 @@ def chart(orders, events, now, account=None, history=None):
     head = account_head(k, orders, events, now)
     pts = account_points(history, k, now)
     if len(pts) >= 2:
-        return _value_chart(account_data(pts, orders, events, now), ACCT, account_breakdown(pts, k, orders, account) + head)
-    out = ['<p class=acct-v>%s</p>' % e(usd(k["total"])), head,
+        return _value_chart(account_data(pts, orders, events, now), ACCT, lifetime(k, account) + account_breakdown(pts, k, orders, account) + head)
+    out = ['<p class=acct-v>%s</p>' % e(usd(k["total"])), lifetime(k, account), head,
            '<p class=note>The account chart starts once two readings are saved (one per snapshot). Until then the chart below is '
            'the bot&#8217;s own value.</p>']
     if d:
