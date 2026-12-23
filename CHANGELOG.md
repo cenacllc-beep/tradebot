@@ -3165,3 +3165,29 @@ acceptance gate; no research collection or scoring was run for this correction.
   (Your overall result), tests/test_live.py, tests/test_real_view.py. The PC's copies matched their previous commits;
   backups in backups\code_pre_r110; SHA-256 checked (live 37a67e82, real_view 43a94712); both tests pass on the PC's
   files (bridge shell). The first snapshot with funding is the 1:20 AM La Paz hourly run.
+- 2026-12-23 ~23:55Z PLAN31 written and FROZEN (the user's "Fully implement polymarket for paper trading so we can
+  decide in 1 week if its better to open an account"): strong favorites (exactly one side asking 85-97c) on Polymarket's
+  daily temperature markets (51 cities), 1-share paper bets, quotes 6 h to 1 h before each city's day start from the
+  hourly job (gamma-api.polymarket.com, GETs only, already approved for research; no account, no key, never an order),
+  results from gamma after close; a one-week reading for market days Dec 25-31 (stored once, by 2027-01-07 at the
+  latest) beside Kalshi's favorites (PLAN30 T, PLAN25 C) over the same days, and a forward test (futility 40, final 100,
+  as PLAN30). Frozen: research/PLAN31.md 12c187a1245bf370fb406662da7987122a31312efe36cfde19fc34b52d5fb634,
+  research/plan31.py 78a248edbf29fb336270f5d16f1632d13e58accad209f7b3a3b2ea7295b676ec. FIRST_DAY 2026-12-25;
+  identity record stored by the first hourly snap after the deploy, before FREEZE_BY 2026-12-24 05:00Z.
+  run.bat: `plan31.py snap` in :hourly, `plan31.py auto` in :settle; registry poly.temp.favorites.plan31 FORWARD_TEST;
+  tests/test_plan31.py in run_all. Dry run on the PC against real gamma data (scratch folder, nothing counted): 184 open
+  temperature events, 30-50 qualifying favorites per hourly snapshot; markets' own fee settings rate 0.01 exponent 1
+  (docs: Weather 0.05, used as the cautious check); minimum order 5 shares.
+  Statistics review (fresh agent): BLOCKER fixed: the "per bet at least Kalshi's" check removed from the reading (Kalshi's
+  few weekly bets make it mostly say whether Kalshi had a loss); now descriptive, like for like against PLAN30 T, "not
+  comparable" without Kalshi bets; reading renamed ("made money this week at both fees and offered enough bets").
+  Also fixed: no t test or bootstrap in the week record; one fee formula r x (p(1-p))^e; missing fee settings use 0.05;
+  splits by side, spread <= 4c and low liquidity; left-out bets listed, flagged above 2%; city count 51; the
+  "third test of the favorite-bias idea" sentence; deploy only after this freeze. Code review (fresh agent): no
+  safety findings (GETs only, exact User-Agent, no live.py, paper.db read-only, never crashes the job). Fixed: quote
+  files restored from the off-folder copy; the week never stored with a week day missing before Jan 7 or with no rows;
+  a damaged results.json is a problem, never overwritten; settle stops at the first network error and skips brackets
+  older than 14 days; feesEnabled kept raw (missing = cautious fee); FREEZE_BY moved to Dec 24 05:00Z so day 1 is whole;
+  paper.db opened only when the week look is due, its failure never skips the looks; list-form outcomePrices; markets
+  without an id skipped; tests for these, DST dates and Wellington's UTC+13. Not done: tests of the 40/100-day looks
+  beyond "not due" (same code as PLAN30's, which is tested).

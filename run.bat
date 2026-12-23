@@ -126,6 +126,8 @@ if errorlevel 1 (
 rem PLAN25 (2026-12-09): your strategy test, $1 paper bets, read-only on paper.db; places nothing.
 "%PY%" research\plan25.py auto
 "%PY%" research\plan30.py auto
+rem PLAN31 (2026-12-23): Polymarket temperature favorites, paper; reads gamma-api.polymarket.com (GETs only), places nothing.
+"%PY%" research\plan31.py auto
 "%PY%" backup.py postsettle
 "%PY%" dashboard.py --no-open
 "%PY%" freshness.py
@@ -161,6 +163,8 @@ rem PLAN5 L ended: sampled to 2026-11-20, scored once 2026-11-25 (not testable);
 "%PY%" research\structure.py scan --every 21600
 "%PY%" research\discover.py refresh --every 21600 --singles
 "%PY%" research\ohlc_audit.py run --every 86400
+rem PLAN31: Polymarket temperature quotes 6 h to 1 h before each city's day (GETs only, places nothing).
+"%PY%" research\plan31.py snap
 "%PY%" marks.py
 "%PY%" freshness.py --clock
 rem Kalshi's own account figures for the dashboard (read-only: places nothing, writes no ledger).
