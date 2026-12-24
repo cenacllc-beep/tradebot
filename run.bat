@@ -131,6 +131,8 @@ rem PLAN25 (2026-12-09): your strategy test, $1 paper bets, read-only on paper.d
 rem PLAN31 (2026-12-23): Polymarket temperature favorites, paper; reads gamma-api.polymarket.com (GETs only), places nothing.
 "%PY%" research\plan31.py auto
 "%PY%" research\plan32.py auto
+rem PLAN33 (2026-12-24): pure flips of the bot's rain bets under 25c, paper; reads paper.db only, no network, places nothing.
+"%PY%" research\plan33.py auto
 "%PY%" backup.py postsettle
 "%PY%" dashboard.py --no-open
 "%PY%" freshness.py

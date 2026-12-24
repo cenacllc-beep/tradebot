@@ -3232,3 +3232,16 @@ acceptance gate; no research collection or scoring was run for this correction.
   identity record stored (hashes match the freeze: PLAN32.md, plan32.py, plan31.py 78a248ed, plan7.py, core.py),
   off-folder copy in Documents\tradebot_backups\plan32\results. First snapshot: the evening scan of Dec 24 (Dec 25
   markets).
+- 2026-12-24 ~08:55Z PLAN33 written and FROZEN (the user's "Paper-test pure flips" and "Keep real money as is", after
+  seeing that PLAN25 arm B's 13 flips all won while its 3 losses were the bot's own kept bets): the other side of the
+  paper bot's v3 rain bets under 25c, nothing else, about $1 a bet (PLAN25's rows, _bet, results and counted reused
+  unchanged), market days Dec 25 - May 31; futility at 40 counted days, final at 100 with at least 60 flips, an exact
+  bet-level win test (Poisson-binomial at break-even prices, p <= 0.025), one-sided t and block bootstrap on day values,
+  mean without the best day. Real money unchanged (favorites, PLAN25 C). Frozen: research/PLAN33.md 910e0d92640e204539bb03c1b194741f302f88c11129989c949d1e284df576bd,
+  research/plan33.py 30ceeb458032378f1b0969979b90cb00712bd8f5d0f1fafb9bb2c332a5857d10. Identity record by hand (`plan33.py freeze`) before Dec 25 00:50Z; it hashes the source
+  of core.fee only. run.bat: `plan33.py auto` in the settle block; registry rain.flips.plan33; tests/test_plan33.py.
+  Review (fresh agent, statistics and code): BLOCKER fixed: day-level t/bootstrap alone pass a loss-free run with no
+  edge (rare large losses), so an exact bet-level test and 60 flips are now required; also fixed: power paragraph
+  (only a large edge can pass), arm C overlap computed over all of C's rows, F named as a subset of PLAN25 B, core.fee
+  hashed instead of all of core.py, section 2 wording. Morning summary scheduled task created (8:35 AM New York,
+  read-only, push).
