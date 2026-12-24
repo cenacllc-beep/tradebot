@@ -3199,3 +3199,28 @@ acceptance gate; no research collection or scoring was run for this correction.
   snap` run once by hand at 23:55Z: 178 open events, no window open, identity record stored (23:55:19Z, hashes match the
   freeze), off-folder copy in Documents\tradebot_backups\plan31\results. The first quotes come from the hourly run at
   05:20Z (Wellington's Dec 25 window).
+- 2026-12-24 ~03:30Z PLAN32 written and FROZEN (the user's "Let's bet and compare the same bets we are placing on kalshi
+  (same value) to determine if its best to bet on PM... same bets also to compare intelligently"): matched pairs. Real
+  money (Kalshi rain) cannot be mirrored: Polymarket has no daily rain markets. PLAN30's temperature bets are all tails
+  (the bot evaluates only those), which never line up with Polymarket's. So the Kalshi side is every 2-degree daily-high
+  bracket the evening scan quotes in the seven cities on both venues (NY, Chicago, Miami, Denver, LA, Seattle,
+  Houston), paired with Polymarket's identical bracket priced within 90 minutes after the scan (`plan32.py snap` after
+  `backup.py postscan`, 90-second cap, asks by slug). Stations checked from both venues' rules: same station in Miami,
+  Denver, LA, Seattle, Houston (CLIMIA/KMIA etc.); different in NY (Central Park/LaGuardia) and Chicago (Midway/O'Hare).
+  Three selections: N neutral (average of both mids, primary), K Kalshi-picked (the user's literal same bets), P
+  Polymarket-picked; 5 contracts a leg (Polymarket's minimum). One-week price reading after Dec 31 (same-station N,
+  cautious 0.05 Polymarket fee, must hold with Kalshi's rounded and unrounded fee, mean saving beyond 0.5c, >= 5 days
+  one way and <= 1 the other); results described separately; paired return look at 60 market days. Kalshi results from
+  its public GET /markets/<ticker> (kalshi.get). Frozen: research/PLAN32.md
+  d9f91f42052d0e53639a4680d8f2ff4f0997dbc8d023f5c8b29afd9d4c746b89, research/plan32.py
+  53414378f6712d961a1246556190d903c6deedcdad88c440f65484c91711257d. Identity record only by hand (`plan32.py freeze`)
+  at the deploy, before 2026-12-25 00:50Z. Real-data dry run on the PC (scratch, nothing counted): 23 Kalshi 2-degree
+  brackets, 16 with an identical Polymarket bracket (others cut at different numbers), 3-5 neutral favorites a night.
+  Reviews (fresh agents): statistics, BLOCKERS fixed: pick-by-Kalshi bias (neutral N primary, K and P beside it);
+  one-contract fee rounding (5 contracts, both Kalshi fee versions); also same-station primary, price reading without
+  waiting for results, match rate. Code: snap moved after backup with a time cap; FREEZE_BY handled by hand; auto
+  always settles; results fetched for the 2-degree brackets (paper.db has none). Re-review (fresh agent, both roles):
+  all fixed; further BLOCKER fixed: the identity record is created only by `freeze`; also fixed: a failing ticker no
+  longer blocks the rest (stops after 3 in a row), at most 1 day against for a reading, a descriptive day interval and
+  "a description, not a test", a below/at/above split for the measure difference (official maximum vs hourly reading),
+  snap asks by slug, fee 0 when fees are off; the leftover selection effect and FROZEN's reach named in the plan.

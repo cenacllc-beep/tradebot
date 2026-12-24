@@ -103,6 +103,8 @@ if not defined NOLIVE "%PY%" live.py mirror
 if not defined NOLIVE "%PY%" live.py snapshot
 "%PY%" shadow.py scan
 "%PY%" backup.py postscan
+rem PLAN32 (2026-12-23): Polymarket quotes of the same daily-high brackets Kalshi was just quoted (GETs only, 90-second limit, places nothing).
+"%PY%" research\plan32.py snap
 "%PY%" export.py
 "%PY%" dashboard.py --no-open
 "%PY%" freshness.py
@@ -128,6 +130,7 @@ rem PLAN25 (2026-12-09): your strategy test, $1 paper bets, read-only on paper.d
 "%PY%" research\plan30.py auto
 rem PLAN31 (2026-12-23): Polymarket temperature favorites, paper; reads gamma-api.polymarket.com (GETs only), places nothing.
 "%PY%" research\plan31.py auto
+"%PY%" research\plan32.py auto
 "%PY%" backup.py postsettle
 "%PY%" dashboard.py --no-open
 "%PY%" freshness.py

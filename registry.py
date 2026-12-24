@@ -114,6 +114,8 @@ REGISTRY=[
    "Strong favorites 85-97c on Kalshi's daily high-temperature markets, $1 paper bets on new markets from market day Dec 24","futility at 40 market days, final at 100"),
  S("poly.temp.favorites.plan31","plan31","favorites","FORWARD_TEST","research","research/PLAN31.md","2026-12-23",
    "Strong favorites 85-97c on Polymarket's daily temperature markets (41 cities), 1-share paper bets from market day Dec 25, compared with Kalshi's favorites","one-week comparison Dec 25-31; futility at 40 market days, final at 100"),
+ S("poly.same.bets.plan32","plan32","favorites","FORWARD_TEST","research","research/PLAN32.md","2026-12-23",
+   "The same Kalshi daily-high 2-degree brackets mirrored on Polymarket (7 cities; neutral, Kalshi-picked and Polymarket-picked favorites, 5 contracts a leg): price and result compared pair by pair","one-week price reading after Dec 31; paired look at 60 market days"),
  S("rain.ecmwf.plan28","plan28","forecast_alpha","IDEA","research","research/PLAN28.md","2026-12-09",
    "ECMWF open IFS ensemble (50 members) on Kalshi's rain markets, follow and bet against; AIFS accuracy only","collecting daily; 60 market days counted after the freeze"),
 ]
