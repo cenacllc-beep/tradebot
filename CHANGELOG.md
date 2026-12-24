@@ -3275,3 +3275,9 @@ acceptance gate; no research collection or scoring was run for this correction.
   interim looks). run.bat settle block; tests/test_loss_review.py. Code review (fresh agent): no blocker; fixed: voids
   not counted as losses, each source isolated (a locked live.db skips only real money), a missing paper.db never
   crashes the job, the context row uses the same filters as the bets, fill price from cost, order id in the key.
+- 2026-12-24 09:01Z r114 deployed to the PC (5:01 AM La Paz): research/loss_review.py and tests/test_loss_review.py
+  (new), run.bat (loss review in the settle block) and registry.py (PLAN28 FORWARD_TEST); the PC's copies matched r113
+  (b6159048, 44fff4bb); tests/run_all.py the PC's list plus the loss-review line. Backups in backups\code_pre_r114.
+  SHA-256 checked (loss_review d18b42ca, run.bat 08951343 CRLF, registry ef258283, run_all b7ac0194, test db714e67);
+  test_loss_review and test_audit pass with the PC's Python 3.13; a first run by hand: "no new losing favorites or
+  flips". PLAN28 itself runs on GitHub's runner only (frozen in commit b026d7ce, 09:00Z).
