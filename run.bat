@@ -133,6 +133,8 @@ rem PLAN31 (2026-12-23): Polymarket temperature favorites, paper; reads gamma-ap
 "%PY%" research\plan32.py auto
 rem PLAN33 (2026-12-24): pure flips of the bot's rain bets under 25c, paper; reads paper.db only, no network, places nothing.
 "%PY%" research\plan33.py auto
+rem Loss review (2026-12-24): records each losing favorite or flip once with what the bot saw before the bet; read-only, no network.
+"%PY%" research\loss_review.py
 "%PY%" backup.py postsettle
 "%PY%" dashboard.py --no-open
 "%PY%" freshness.py

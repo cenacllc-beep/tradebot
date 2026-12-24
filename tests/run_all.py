@@ -62,6 +62,8 @@ TESTS=[("test_fix.py",[],"daily loss stop, migration, clear margin, single-look 
        ("test_plan27.py",[],"PLAN27: AI forecasters on 15-minute BTC/ETH, follow and bet against; placebo, Holm, scored once"),
        ("test_plan26.py",[],"PLAN26: limit orders on 15-minute markets (model long shots, favorites); past data, scored once"),
        ("test_plan25.py",[],"PLAN25: flip the bot's cheap bets or buy strong favorites, $1 paper bets; looks once, never an order"),
+       ("test_plan28.py",[],"PLAN28 scorer: ECMWF forecast per market, rules F/A/AL, Holm with floors, favorites split; offline"),
+       ("test_loss_review.py",[],"loss review: losing favorites and flips recorded once with the bot's forecast; read-only"),
        ("test_plan33.py",[],"PLAN33: pure flips of the bot's rain bets under 25c, paper; reuses PLAN25; looks once, no network"),
        ("test_plan32.py",[],"PLAN32: same Kalshi temperature favorites on Polymarket; keys, 60-minute match, costs, results, week reading"),
        ("test_plan31.py",[],"PLAN31: Polymarket temperature favorites, paper; window, first quote, fees, results, one-week comparison; GETs only"),

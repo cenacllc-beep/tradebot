@@ -19,7 +19,7 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     permissions:
       contents: read
     steps:
@@ -38,11 +38,17 @@ jobs:
           python -m venv venv_ec
           venv_ec/bin/python -m pip install -q --no-cache-dir --disable-pip-version-check "numpy==2.3.4" "eccodes==2.50.0" "eccodeslib==2.50.0.33"
           venv_ec/bin/python research/plan28.py collect
+      - name: Score once when due (PLAN28 section 4b; standard library only; reads Kalshi's public API; no-op before 2027-03-02)
+        if: always()
+        timeout-minutes: 90
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python research/plan28.py score
       - name: Pick out the files not yet committed (also after a failure, so stored runs are never lost)
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          for f in research/results/plan28/ecmwf_*.json research/results/plan28_points.json; do
+          for f in research/results/plan28/ecmwf_*.json research/results/plan28_points.json research/results/plan28_result.json research/results/plan28_result.md; do
             [ -f "$f" ] || continue
             git ls-files --error-unmatch "$f" >/dev/null 2>&1 && continue   # already committed: never re-sent
             cp "$f" "$RUNNER_TEMP/out/"
@@ -52,7 +58,9 @@ jobs:
         if: always()
         with:
           name: plan28
-          path: ${{ runner.temp }}/out/*.json
+          path: |
+            ${{ runner.temp }}/out/*.json
+            ${{ runner.temp }}/out/*.md
           if-no-files-found: ignore
           retention-days: 7
   save:
@@ -81,17 +89,23 @@ jobs:
             n=$(basename "$f")
             if echo "$n" | grep -q -E '^ecmwf_20[0-9]{6}12\.json$'; then dest="research/results/plan28/$n"
             elif [ "$n" = "plan28_points.json" ]; then dest="research/results/$n"
+            elif [ "$n" = "plan28_result.json" ] || [ "$n" = "plan28_result.md" ]; then dest="research/results/$n"
             else echo "refusing unexpected file $n"; exit 1; fi
             [ "$(stat -c %s "$f")" -lt 2000000 ] || { echo "refusing $n: over 2 MB"; exit 1; }
             python3 - "$f" "$n" <<'PY' || { echo "refusing $n: not a complete PLAN28 file"; exit 1; }
           import json, sys
-          d = json.load(open(sys.argv[1])); n = sys.argv[2]
+          n = sys.argv[2]
+          d = {} if n.endswith(".md") else json.load(open(sys.argv[1]))
+          if n.endswith(".md"):
+              assert open(sys.argv[1], encoding="utf-8").read().startswith("# PLAN28"); sys.exit(0)
           assert d.get("plan") == "PLAN28"
-          if n.startswith("ecmwf_"):
+          if n == "plan28_result.json":
+              assert set(d.get("verdicts", {})) == {"F", "A", "AL"}
+          elif n.startswith("ecmwf_"):
               assert d.get("run") == "%s 12z" % n[6:14]
               assert d.get("ens_values") == 35 * 10 * 50 and len(d.get("ens", {})) == 35
               assert all(len(v) == 6 for v in d.get("aifs", {}).values()) and len(d.get("aifs", {})) == 35
-          else:
+          elif n == "plan28_points.json":
               assert len(d.get("points", {})) == 35
           PY
             [ -e "$dest" ] && { echo "$n already stored: kept as it is"; continue; }
@@ -99,7 +113,7 @@ jobs:
             added="$added $dest"
           done
           [ -n "$added" ] || { echo "nothing new"; exit 0; }
-          others=$(git status --porcelain --untracked-files=all | grep -v -E '^\?\? "?research/results/(plan28/ecmwf_20[0-9]{6}12|plan28_points)\.json"?$' || true)
+          others=$(git status --porcelain --untracked-files=all | grep -v -E '^\?\? "?research/results/(plan28/ecmwf_20[0-9]{6}12\.json|plan28_points\.json|plan28_result\.json|plan28_result\.md)"?$' || true)
           if [ -n "$others" ]; then echo "refusing to commit: other changes:"; echo "$others"; exit 1; fi
           git config user.name "tradebot-runner"
           git config user.email "tradebot-runner@users.noreply.github.com"

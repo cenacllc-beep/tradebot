@@ -74,6 +74,28 @@ advice.
 - **Accuracy (reported, not a verdict):** each tool's Brier score minus the market mid's at the decision, averaged per
   market day, with a clustered 95% interval; calibration of p_ens by tenth.
 
+## 4a. Favorites and ECMWF (added 2026-12-24 with the scorer, before any counted price or result was read; descriptive)
+At the user's request ("pair with this strategy for a better winning edge"): among the counted markets where exactly
+one side asks 85-97c at the decision (the favorites rule the real money uses, without its nightly cap), report bets,
+losses, average price and profit per contract, split by whether the ensemble's chance for the favorite's side is below
+50% ("ECMWF disagrees") or not, and likewise by AIFS's rain/no-rain call. A lead only: favorites lose rarely, so one
+winter holds few losses, and any filter built on it needs its own pre-registered forward test before it touches money.
+
+## 4b. Dates and how it is scored (fixed with the scorer)
+Counted market days: 2026-12-25 (the first decided at 00:50 UTC after the freeze commit of this text and plan28.py)
+to 2027-02-22 (60 days). Scored by `plan28.py score` on GitHub's runner from 2027-03-02 when every included market has a
+yes/no result, and on 2027-03-09 at the latest with what there is; stored once in research/results/plan28_result.json and
+.md. Markets come from Kalshi's public API (settled and historical KXRAIN listings; the station named in each market's
+rules mapped to v3's rain table, PLAN11's reader and West Palm Beach alias); the price from Kalshi's one-minute candles.
+The scorer reuses frozen helpers: PLAN11 (Kalshi client, station reader), PLAN20 (day-clustered standard error,
+Poisson-binomial bound), PLAN7 (Student-t tail and quantile).
+A market still unsettled, or settled scalar or void, holds the score until 2027-03-09 and is then left out and listed
+(markets still open or closed are listed too, so none goes missing). A run whose publish time (Last-Modified) is missing
+or unreadable is not used (counted), as is a market whose candles cannot be read after the client's retries (listed).
+The first ticker per station and day is the market; its exclusions apply to it (a later ticker never replaces it).
+AIFS is scored for accuracy by hit rate and Peirce skill score only (section 2); the Brier comparison is the ensemble's.
+The result stores the SHA-256 of this text and plan28.py, to check against the freeze.
+
 ## 5. What a result can lead to
 - **Pass:** a forward paper test with these exact rules, then, only after that passes, a new reviewed live.py path and the
   user's typed go-ahead.
@@ -86,7 +108,8 @@ Holm's first step (t about 2.4 with 3 tests) needs about 7c a contract. This is 
 only large edges, not small ones.
 
 ## 7. Freeze
-This text and research/plan28.py (collector and scorer) are frozen by SHA-256 in CHANGELOG.md; the counted market days
+This text and research/plan28.py (collector and scorer) are frozen by SHA-256 in CHANGELOG.md (2026-12-24, before
+Dec 25 00:50 UTC); the counted market days
 start after the freeze (section 4). The collector may start earlier, once reviewed: forecasts for days before the
 counted period are stored and never scored.
 

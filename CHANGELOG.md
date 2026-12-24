@@ -3252,3 +3252,26 @@ acceptance gate; no research collection or scoring was run for this correction.
   test_plan33, test_plan25 and test_audit pass with the PC's Python 3.13. `plan33.py freeze` run by hand at 08:43:58Z:
   identity record stored (hashes match the freeze; core.fee source 7e4cc090), off-folder copy in
   Documents\tradebot_backups\plan33\results. First counted market day: Dec 25 (tonight's scan).
+- 2026-12-24 ~09:45Z PLAN28 scorer written and PLAN28 FROZEN (the user's "go ahead with implementing all your
+  recommendations": finish PLAN28's scorer, keep PLAN32 running, review each favorite loss, Aurora only if these show
+  something). Scorer appended to research/plan28.py (collector unchanged): markets from Kalshi's public listings
+  (historical, settled, closed, open; first by ticker per station and day, then its exclusions), the 12z run of the day
+  before (publish time missing/unreadable or after 00:50 UTC: not used), tp interpolated to the market day, 0.254 mm,
+  >= 40 members, price at the candle ending 00:51 UTC (else 00:46-00:51), F/A/AL with edge >= fee + 2c, Holm at 2.5%
+  with floors, 2-day block bootstrap (seed 28), Poisson-binomial bound, best day out, matched-price placebo (seed 128,
+  pool sizes reported), ensemble Brier vs market, AIFS hit rate and Peirce score. New PLAN28 sections 4a (85-97c
+  favorites split by ECMWF agreement; descriptive, a lead only) and 4b (counted Dec 25 - Feb 22; score from Mar 2, by
+  Mar 9; result stores the code hashes). Workflow (cloud/workflows/plan28.yml and .github copy): score step (90 min,
+  errors caught), collect job 180 min, save job accepts only plan28_result.json/.md. Frozen: research/PLAN28.md 4960fdd9e19c59e1f5c04df4241c2ce0240c6ca336ab97b398f3babacd44516c,
+  research/plan28.py 6a13d8ecdb81a2a529e7253142d6613e93c8104ad2a82ccc71a6e2f4a5c3ea5b. Note (code review): all 17 stored runs show Last-Modified 19:40:00 UTC, likely a nominal
+  server time, so the publish-time exclusion may never trigger; the plan allows this. Review (fresh agent, statistics
+  and code): no blocker; fixed: unknown publish time excluded, unsettled markets listed, first-by-ticker before
+  exclusions, per-market candle failures listed instead of stopping the score, step time budget, code hashes in the
+  result, placebo pool sizes, left-out tickers listed, .json written before .md, day-mismatch count; tests extended.
+- 2026-12-24 ~09:45Z Loss review (research/loss_review.py, monitoring, sha256 d18b42ca97d6a6282b4950a6a4f4c8cf6d33a86b6c310458742f68a9113f8a1c): after each settle, records each
+  losing real-money favorite (live.db read-only: prod, paper_id < 0, a yes/no result on the other side) and each losing
+  PLAN25 C / PLAN33 flip once, with the evening scan's v3 context (its first valid row), in
+  research/results/loss_reviews.jsonl, and prints "LOSS REVIEW:" lines; ECMWF's view only after PLAN28's score (no
+  interim looks). run.bat settle block; tests/test_loss_review.py. Code review (fresh agent): no blocker; fixed: voids
+  not counted as losses, each source isolated (a locked live.db skips only real money), a missing paper.db never
+  crashes the job, the context row uses the same filters as the bets, fill price from cost, order id in the key.
