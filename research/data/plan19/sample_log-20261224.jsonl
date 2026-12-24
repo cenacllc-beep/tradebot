@@ -1,1 +1,2 @@
 {"ts":1798070700.7416449,"day":"2026-12-23","universe":162,"sampled":40,"skipped":{"fee type not quadratic":386,"not active":39,"side without bids":6},"long_dated_programs":6306,"long_dated_usd_per_day":124480.01,"long_dated_total_reward":657600.0}
+{"ts":1798074300.8779492,"day":"2026-12-23","universe":159,"sampled":40,"skipped":{"fee type not quadratic":386,"not active":43,"side without bids":5,"side never reaches the reference size":1},"long_dated_programs":6305,"long_dated_usd_per_day":124444.88,"long_dated_total_reward":657480.0}
