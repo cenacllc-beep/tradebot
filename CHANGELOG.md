@@ -3245,3 +3245,10 @@ acceptance gate; no research collection or scoring was run for this correction.
   (only a large edge can pass), arm C overlap computed over all of C's rows, F named as a subset of PLAN25 B, core.fee
   hashed instead of all of core.py, section 2 wording. Morning summary scheduled task created (8:35 AM New York,
   read-only, push).
+- 2026-12-24 08:44Z r113 deployed to the PC (4:44 AM La Paz): research/PLAN33.md, research/plan33.py,
+  tests/test_plan33.py (new), run.bat and registry.py (the PC's copies matched r112: 55ff18e8, 57ed0428),
+  tests/run_all.py (the PC's list plus the PLAN33 line). Backups in backups\code_pre_r113. SHA-256 checked
+  (PLAN33.md 910e0d92, plan33.py 30ceeb45, run.bat b6159048 CRLF, registry 44fff4bb, run_all cd509695, test 43e6cc2b);
+  test_plan33, test_plan25 and test_audit pass with the PC's Python 3.13. `plan33.py freeze` run by hand at 08:43:58Z:
+  identity record stored (hashes match the freeze; core.fee source 7e4cc090), off-folder copy in
+  Documents\tradebot_backups\plan33\results. First counted market day: Dec 25 (tonight's scan).
