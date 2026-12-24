@@ -3224,3 +3224,11 @@ acceptance gate; no research collection or scoring was run for this correction.
   longer blocks the rest (stops after 3 in a row), at most 1 day against for a reading, a descriptive day interval and
   "a description, not a test", a below/at/above split for the measure difference (official maximum vs hourly reading),
   snap asks by slug, fee 0 when fees are off; the leftover selection effect and FROZEN's reach named in the plan.
+- 2026-12-24 05:03Z r112 deployed to the PC (after 1 AM La Paz): research/PLAN32.md, research/plan32.py,
+  tests/test_plan32.py (new), run.bat and registry.py (the PC's copies matched r111: 559a9996, 29fe9094),
+  tests/run_all.py (the PC's own list plus the PLAN32 line). Backups in backups\code_pre_r112. SHA-256 checked
+  (PLAN32.md d9f91f42, plan32.py 53414378, run.bat 55ff18e8 CRLF, registry 57ed0428, run_all 096fb347, test 2683c30c);
+  test_plan32, test_plan31 and test_audit pass with the PC's Python 3.13. `plan32.py freeze` run by hand at 05:03:19Z:
+  identity record stored (hashes match the freeze: PLAN32.md, plan32.py, plan31.py 78a248ed, plan7.py, core.py),
+  off-folder copy in Documents\tradebot_backups\plan32\results. First snapshot: the evening scan of Dec 24 (Dec 25
+  markets).
