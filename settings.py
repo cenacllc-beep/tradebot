@@ -8,8 +8,18 @@ folder, when the user ticks the box described below.
 
 Safety: the page is served only on 127.0.0.1 (this PC), on a random port, under a random one-time path; a form post must
 carry that path's token and come from the same page (Origin check); the helper stops after a successful save, after 10
-minutes, or when the window is closed with Ctrl+C. It never touches live.py, paper.db, live.db or the Kalshi key.
+minutes, or when the window is closed with Ctrl+C. It never touches live.py, paper.db or live.db, and the Kalshi key
+only passes through, as described next.
 Standard library only. Needs GitHub's tool installed and signed in once (`gh auth login`); the page says so if not.
+
+Kalshi key for the Oracle server (added 2026-12-25 at the user's request "Add a setting option in the dashboard to add
+the api key securely for oracle"): a second form takes the server's address, the SSH key file that opens it (its path
+only; the file itself is never read by this page) and the Kalshi private key pasted into a masked box. The key travels
+only in memory and only on SSH's standard input to the server, where it is written to ~/.kalshi/kalshi-prod-key.pem
+(folder 700, file 600) for live.py there; it is never written on this PC, never logged, never shown again, and Claude
+never sees it. An existing key on the server is replaced only when the user ticks the box. live.py setup (Key ID),
+`live use prod` and `live unlock` stay commands the user types himself in an SSH terminal: this page never runs live.py.
+The server's address, user and SSH key path (not secret) are remembered in %USERPROFILE%\\.tradebot\\server.json.
 
 Optional (added 2026-11-27): a checkbox, unticked by default (KEEP_LABEL below). Ticked, the key is also stored by
 ops/pc_key.py with Windows DPAPI (machine scope, so it works in signed-out scheduled runs) in
@@ -23,7 +33,28 @@ try:
 except Exception:  # noqa: BLE001
     PCKEY = None
 
+import re   # noqa: E402
+
 REPO = "cenacllc-beep/tradebot"
+MAX_PEM = 8192
+SERVER_CFG = os.path.join(os.path.expanduser("~"), ".tradebot", "server.json")
+SERVER_KEY = "kalshi-prod-key.pem"
+REMOTE = ('umask 077 && mkdir -p ~/.kalshi && chmod 700 ~/.kalshi && F=~/.kalshi/%s && '
+          'if [ -e "$F" ] && [ "%%s" != 1 ]; then echo EXISTS; exit 3; fi && '
+          "trap 'rm -f \"$F.tmp\"' EXIT && "
+          'cat > "$F.tmp" && grep -q -- "-----END .*PRIVATE KEY-----" "$F.tmp" && chmod 600 "$F.tmp" && '
+          'mv -f "$F.tmp" "$F" && echo SAVED' % SERVER_KEY)
+SSH_HINTS = (("UNPROTECTED PRIVATE KEY FILE", "Windows' ssh refused the SSH key file because other accounts can read it. "
+              "Right-click it > Properties > Security and leave only your own account, then try again."),
+             ("Permission denied", "The server refused the SSH key: check the server user (ubuntu) and that this is the key "
+              "file Oracle gave you for this server (not your Kalshi key)."),
+             ("Host key verification failed", "This PC has not confirmed the server's identity yet. Open a terminal, run "
+              "the ssh command below once and answer yes to the fingerprint question, then try again."),
+             ("REMOTE HOST IDENTIFICATION HAS CHANGED", "The server's identity changed since you last connected: stop and "
+              "check the IP in Oracle's console before sending any key."),
+             ("passphrase", "The SSH key file has a passphrase, which this page cannot type. Use a key without one."),
+             ("timed out", "The server did not answer: check the IP and that the instance is running."),
+             ("Could not resolve", "That server address could not be found."))
 SECRET = "NVIDIA_API_KEY"
 LIFETIME = 600          # seconds before the helper stops by itself
 MAX_KEY = 512
@@ -55,6 +86,99 @@ def valid_key(k):
     if not (20 <= len(k) <= MAX_KEY) or any(c.isspace() for c in k) or not k.isprintable():
         return None
     return k
+
+
+def valid_host(h):
+    h = (h or "").strip()
+    if re.fullmatch(r"(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}", h):
+        return h
+    if re.fullmatch(r"(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+", h):
+        return h
+    return None
+
+
+def valid_user(u):
+    u = (u or "").strip()
+    return u if re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", u) else None
+
+
+def valid_pem(text):
+    """A pasted unencrypted PEM private key (what Kalshi gives: PKCS#1 'RSA PRIVATE KEY' or PKCS#8 'PRIVATE KEY'):
+    returns (cleaned text, None) or (None, reason). Each line is trimmed; the body must be base64 of a DER sequence."""
+    t = "\n".join(l.strip() for l in (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n") if l.strip())
+    if not t:
+        return None, "Paste the Kalshi private key (the text of the .pem or .txt file Kalshi gave you)."
+    if len(t) > MAX_PEM or not all(32 <= ord(c) < 127 or c == "\n" for c in t):
+        return None, "That does not look like a Kalshi private key file."
+    first, last = t.split("\n")[0], t.split("\n")[-1]
+    if "ENCRYPTED" in t.upper():
+        return None, "That key is password-protected; live.py needs the plain key Kalshi gave you."
+    if not (re.fullmatch(r"-----BEGIN (RSA |EC )?PRIVATE KEY-----", first) and re.fullmatch(r"-----END (RSA |EC )?PRIVATE KEY-----", last)):
+        return None, "That does not look like a private key: it must start with -----BEGIN ... PRIVATE KEY----- and end with -----END ... PRIVATE KEY-----."
+    body = t.split("\n")[1:-1]
+    if not body or not all(re.fullmatch(r"[A-Za-z0-9+/=]{1,76}", l) for l in body):
+        return None, "The key's middle lines are not the usual key text; copy the whole file again."
+    try:
+        import base64
+        if base64.b64decode("".join(body), validate=True)[:1] != b"\x30":
+            raise ValueError
+    except Exception:  # noqa: BLE001
+        return None, "The key's middle lines do not decode as a key; copy the whole file again."
+    return t + "\n", None
+
+
+def server_cfg(path=None):
+    try:
+        with open(path or SERVER_CFG, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_server_cfg(host, user, sshkey, path=None):
+    path = path or SERVER_CFG
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(dict(host=host, user=user, ssh_key=sshkey), f)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def send_kalshi_key(pem, host, user, sshkey, replace=False, run=subprocess.run, which=shutil.which):
+    """Write the key to the server's ~/.kalshi over SSH, the key only on standard input. Returns (ok, message)."""
+    exe = which("ssh")
+    if not exe:
+        return False, "Windows' SSH tool (ssh) was not found. It comes with Windows 10 and 11 (Settings > Optional features > OpenSSH Client)."
+    if "%" in sshkey or not os.path.isfile(sshkey):
+        return False, "The SSH key file was not found at that path."
+    args = [exe, "-F", "none", "-i", sshkey, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=15",
+            "-o", "IdentitiesOnly=yes", "%s@%s" % (user, host), REMOTE % ("1" if replace else "0")]
+    try:   # bytes on standard input: no CRLF translation on Windows
+        r = run(args, input=pem.encode("ascii"), capture_output=True, timeout=60)
+    except Exception as e:  # noqa: BLE001
+        return False, "Could not run ssh: %s" % type(e).__name__
+    so = (r.stdout or b"").decode("utf-8", "replace") if isinstance(r.stdout, bytes) else (r.stdout or "")
+    se = (r.stderr or b"").decode("utf-8", "replace") if isinstance(r.stderr, bytes) else (r.stderr or "")
+    body = [l for l in pem.split("\n")[1:-2] if len(l) >= 8]
+    se = "\n".join(l for l in se.split("\n") if not any(b in l for b in body))   # never echo a line of the key
+    hint = "ssh -i \"%s\" %s@%s" % (sshkey, user, host)
+    r.stdout = so
+    if r.returncode == 0 and "SAVED" in so:
+        return True, ("Saved on the server as ~/.kalshi/%s (only your server account can read it). Next, in a terminal: "
+                      "ssh -i \"%s\" %s@%s then: cd ~/tradebot && ./run.sh live setup (type the Key ID; key file: "
+                      "~/.kalshi/%s). Real money still needs ./run.sh live use prod and ./run.sh live unlock, typed by you."
+                      % (SERVER_KEY, sshkey, user, host, SERVER_KEY))
+    if r.returncode == 3 or "EXISTS" in so:
+        return False, "The server already has a Kalshi key. Tick \"Replace the key on the server\" to overwrite it."
+    for needle, words in SSH_HINTS:
+        if needle.lower() in se.lower():
+            return False, words + " (" + hint + ")"
+    last = [l.strip() for l in se.split("\n") if l.strip() and not set(l.strip()) <= set("@")]
+    return False, "The server did not accept it: %s (%s)" % ((last[-1] if last else "no message")[:200], hint)
 
 
 def set_secret(key, run=subprocess.run):
@@ -94,6 +218,22 @@ small{opacity:.8}</style></head><body><main><h1>Tradebot settings</h1><div class
 <button type=submit %(rdis)s>Remove the key from this PC</button></form>
 <p><small>This page works only on this PC and stops after a save or after 10 minutes. Close it with Ctrl+C in the window
 that opened it. To change the key later, run <code>.\\run settings</code> again.</small></p></div>
+<div class=card style="margin-top:16px"><h2>Kalshi key for the Oracle server</h2>%(msg3)s
+<p>For the bot on your Oracle Cloud server. The key goes straight to the server over SSH and is saved there for the bot
+only; nothing is kept on this PC, and it is never shown again. Use a new key made for the server (a trade-only key if
+Kalshi offers one).</p>
+<form method=post action="/%(tok)s/kalshi" autocomplete=off>
+<label for=h>Server address (public IP)</label><input id=h name=host type=text value="%(host)s" maxlength=253 required>
+<label for=u>Server user</label><input id=u name=user type=text value="%(suser)s" maxlength=32 required>
+<label for=s>SSH key file on this PC (path only; this page does not open it)</label><input id=s name=sshkey type=text value="%(sshkey)s" maxlength=400 required>
+<label for=p>Kalshi private key (not your Oracle SSH key): open the key file Kalshi gave you in Notepad, copy everything, paste here. It is masked in Edge and Chrome.</label>
+<textarea id=p name=pem rows=6 autocomplete=off autocapitalize=off spellcheck=false required maxlength=8192
+ style="width:100%%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:13px monospace;-webkit-text-security:disc"></textarea>
+<p><label><input type=checkbox name=replace value=1 style="width:auto"> Replace the key on the server if one is there</label></p>
+<button type=submit>Send to the server</button></form>
+<p><small>Before the first send, connect once in a terminal with <code>ssh -i "your SSH key file" ubuntu@IP</code> and answer
+yes to the fingerprint question, so this page only ever talks to that server. After it is saved, you type <code>./run.sh live setup</code>, then <code>live use prod</code> and <code>live unlock</code>
+yourself in an SSH terminal: no page can turn real money on.</small></p></div>
 <div class=card style="margin-top:16px"><h2>Other switches</h2>%(msg2)s
 <p><b>Your own trades alert.</b> The PC's report warns you (and shows a Windows pop-up) when trades you placed yourself,
 not the bot, lost more than this many dollars in the last 7 days. Now: <b>$%(alert)s</b>.</p>
@@ -105,7 +245,7 @@ not the bot, lost more than this many dollars in the last 7 days. Now: <b>$%(ale
 <p><small>Letting the bot trade again (turning the switch off) stays the typed command <code>.\\run unkill</code>, so no page or script can restart trading.</small></p>
 <p style="margin-top:18px"><b>9:25 PM evening report (Claude).</b> It is a Claude scheduled task, so this page cannot switch it:
 open Claude, go to your scheduled tasks and turn on "Tradebot evening report". The PC writes its own backup report either way.</p>
-<p><small>Not on this page on purpose: the real-money cap ($10) and the loss stops, so no click can loosen them.</small></p>
+<p><small>Not on this page on purpose: the real-money cap and the loss stops, so no click can loosen them.</small></p>
 </div></main></body></html>"""
 
 
@@ -179,7 +319,7 @@ def turn_kill_on(run=subprocess.run):
     return False, "The kill switch did not turn on; use .\\run kill in PowerShell."
 
 
-def page(tok, msg="", ok=None, status=None, keystore=None, msg2=""):
+def page(tok, msg="", ok=None, status=None, keystore=None, msg2="", msg3="", ok3=None):
     gok, gtext = status or gh_status()
     ks = keystore if keystore is not None else PCKEY
     local = bool(ks is not None and ks.supported())
@@ -192,10 +332,16 @@ def page(tok, msg="", ok=None, status=None, keystore=None, msg2=""):
     m2 = ""
     if msg2:
         m2 = '<p class="%s"><b>%s</b></p>' % ("ok" if ok else "bad", html.escape(msg2))
+    m3 = ""
+    if msg3:
+        m3 = '<p class="%s"><b>%s</b></p>' % ("ok" if ok3 else "bad", html.escape(msg3))
+    cfg = server_cfg()
     killed = kill_on()
     killstate = ("ON: no step that trades will run until you type .\\run unkill." if killed else
                  "Off: the bot trades as usual.")
-    return PAGE % dict(cls="ok" if gok else "bad", status=html.escape(gtext), msg=m, tok=tok,
+    return PAGE % dict(cls="ok" if gok else "bad", status=html.escape(gtext), msg=m, tok=tok, msg3=m3,
+                       host=html.escape(str(cfg.get("host") or "")), suser=html.escape(str(cfg.get("user") or "ubuntu")),
+                       sshkey=html.escape(str(cfg.get("ssh_key") or os.path.join(os.path.expanduser("~"), ".ssh", "oracle_tradebot.key"))),
                        msg2=m2, alert=html.escape("%g" % alert_level()), killstate=html.escape(killstate),
                        killdis="disabled" if killed else "",
                        dis="" if (gok or local) else "disabled", kdis="" if local else "disabled",
@@ -218,8 +364,8 @@ def make_handler(tok, done, status=None, keystore=None):
     st = {"v": status}
     ks = keystore if keystore is not None else PCKEY
 
-    def pg(msg="", ok=None, msg2=""):
-        return page(tok, msg, ok, gh_state(), ks, msg2)
+    def pg(msg="", ok=None, msg2="", msg3="", ok3=None):
+        return page(tok, msg, ok, gh_state(), ks, msg2, msg3, ok3)
 
     def gh_state():
         if st["v"] is None:
@@ -260,9 +406,37 @@ def make_handler(tok, done, status=None, keystore=None):
             is_rm = secrets.compare_digest(self.path, "/%s/remove" % tok)
             is_alert = secrets.compare_digest(self.path, "/%s/alert" % tok)
             is_kill = secrets.compare_digest(self.path, "/%s/kill" % tok)
-            if (not (is_key or is_rm or is_alert or is_kill) or not self._host_ok()
+            is_kalshi = secrets.compare_digest(self.path, "/%s/kalshi" % tok)
+            if (not (is_key or is_rm or is_alert or is_kill or is_kalshi) or not self._host_ok()
                     or (origin is not None and origin != "http://" + here)):   # "null" and other sites refused
                 return self._send(403, "Refused")
+            if is_kalshi:
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    n = 0
+                if n <= 0 or n > 4 * MAX_PEM:
+                    return self._send(400, pg(ok3=False, msg3="Nothing usable was sent."))
+                form = parse_qs(self.rfile.read(n).decode("utf-8", "replace"))
+                host = valid_host((form.get("host") or [""])[0])
+                user = valid_user((form.get("user") or [""])[0])
+                sshkey = (form.get("sshkey") or [""])[0].strip()
+                replace = (form.get("replace") or [""])[0] == "1"
+                pem, why = valid_pem((form.get("pem") or [""])[0])
+                form = None
+                if not host or not user or not sshkey or len(sshkey) > 400:
+                    pem = None
+                    return self._send(400, pg(ok3=False, msg3="Check the server address, user and SSH key path."))
+                if pem is None:
+                    return self._send(400, pg(ok3=False, msg3=why))
+                ok, msg = send_kalshi_key(pem, host, user, sshkey, replace)
+                pem = None
+                if ok:
+                    save_server_cfg(host, user, sshkey)
+                self._send(200 if ok else 502, pg(ok3=ok, msg3=msg))
+                if ok:
+                    done.set()
+                return None
             if is_kill:
                 try:
                     n = int(self.headers.get("Content-Length") or 0)

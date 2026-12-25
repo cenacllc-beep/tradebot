@@ -3295,3 +3295,19 @@ acceptance gate; no research collection or scoring was run for this correction.
   zone check, CRON_TZ comment (Ubuntu's cron ignores it), @reboot make-up, live15 log written once, flock per job,
   pinned versions, clearer Python check. Open before the switch-over: a new route for the cloud reports and the
   off-machine copy (they read the PC's files today), and Oracle's idle-instance reclaim rule (Pay-As-You-Go stops it).
+- 2026-12-25 ~18:15Z Settings page: "Kalshi key for the Oracle server" (the user's "Add a setting option in the
+  dashboard to add the api key securely for oracle"). `.\run settings` gains a form: server IP, server user, the SSH
+  key file's path (never opened by the page) and the Kalshi private key pasted into a masked box; the key goes only
+  on ssh's standard input (bytes) to a fixed remote command that writes ~/.kalshi/kalshi-prod-key.pem (umask 077,
+  folder 700, file 600; the temp file removed on any failure; renamed only once its END line arrived; an existing
+  key replaced only when ticked). Never written on the PC, never logged or shown; Claude never sees it; the page never
+  runs live.py (setup, use prod and unlock stay typed by the user over SSH). ssh runs with -F none, BatchMode,
+  StrictHostKeyChecking=yes (the user confirms the server's fingerprint once in a terminal first), IdentitiesOnly.
+  PEM check: PKCS#1 or PKCS#8, unencrypted, each line trimmed, base64 body decoding to a DER sequence. Plain-words
+  messages for ssh's usual errors (key file permissions on Windows, refused key, unknown host key, changed host key,
+  passphrase, timeout); key lines never echoed. Host/user/SSH-key path (not secret) kept in
+  %USERPROFILE%\.tradebot\server.json after a successful send. This is a narrow, user-operated exception to "only
+  live.py reads the key": the key ends in a file outside the project that only live.py on the server reads. Security
+  review (fresh agent): no blocker; fixed: TOFU host keys refused, CRLF on Windows, per-line trim and base64/DER check,
+  ssh error mapping and key-line scrub, temp file cleanup and completeness check, -F none, '%' refused, label notes,
+  config saved only after success, tests extended (exact remote command, null Origin, oversized body, PKCS#8, spaces).

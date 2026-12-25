@@ -130,7 +130,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 base = "http://127.0.0.1:%d" % srv.server_address[1]
 code, body = req("/%s/" % tok3)
 assert code == 200 and "Other switches" in body and "$12" in body and "Off: the bot trades as usual." in body
-assert "Stop all trading now" in body and "unkill" in body and "cap ($10)" in body
+assert "Stop all trading now" in body and "unkill" in body and "real-money cap and the loss stops" in body
 code, body = req("/%s/alert" % tok3, b"alert=7", origin="http://evil.example")
 assert code == 403 and S.alert_level() == 12.0
 code, body = req("/%s/alert" % tok3, b"alert=500", origin=base)
@@ -145,10 +145,92 @@ assert "Kill switch ON" in body and "ON: no step that trades" in body and "disab
 assert "/off" not in body and "unkill" in body   # the page can never turn trading back on
 srv.shutdown()
 
+# ---- Kalshi key for the Oracle server (2026-12-25) ----
+PEM = "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEAZq9MARKq7Zq9MARK\nabcdEFGH1234\n-----END RSA PRIVATE KEY-----"
+assert S.valid_pem(PEM)[0] == PEM + "\n" and S.valid_pem(PEM.replace("\n", "\r\n"))[0] == PEM + "\n"
+assert S.valid_pem("hello")[0] is None and S.valid_pem("")[0] is None
+assert "password" in S.valid_pem(PEM.replace("RSA PRIVATE KEY-----\nMII", "RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nMII"))[1]
+assert S.valid_pem(PEM + "\nextra")[0] is None
+assert S.valid_pem(PEM.replace("-----\n", "-----   \n").replace("\nabcd", "  \n  abcd"))[0] == PEM + "\n"   # stray spaces trimmed
+P8 = PEM.replace("RSA PRIVATE", "PRIVATE")
+assert S.valid_pem(P8)[0] == P8 + "\n"                                                  # PKCS#8 too
+assert S.valid_pem(PEM.replace("abcdEFGH1234", "not base64!!"))[0] is None
+assert S.valid_pem(PEM.replace("MIIEpAIB", "AAAApAIB"))[0] is None                      # not a DER sequence
+assert S.REMOTE % "0" == ('umask 077 && mkdir -p ~/.kalshi && chmod 700 ~/.kalshi && F=~/.kalshi/kalshi-prod-key.pem && '
+                          'if [ -e "$F" ] && [ "0" != 1 ]; then echo EXISTS; exit 3; fi && trap \'rm -f "$F.tmp"\' EXIT && '
+                          'cat > "$F.tmp" && grep -q -- "-----END .*PRIVATE KEY-----" "$F.tmp" && chmod 600 "$F.tmp" && '
+                          'mv -f "$F.tmp" "$F" && echo SAVED')
+assert S.valid_host("129.153.10.20") == "129.153.10.20" and S.valid_host("x.example.com") == "x.example.com"
+assert S.valid_host("1.2.3.4; rm -rf /") is None and S.valid_host("a b") is None and S.valid_host("-oProxyCommand=x") is None
+assert S.valid_user("ubuntu") == "ubuntu" and S.valid_user("root;x") is None and S.valid_user("-o") is None
+sshkey = os.path.join(OUT, "oracle_test.key"); open(sshkey, "w").write("not a real key")
+seen = []
+class R:
+    def __init__(self, rc, out, err=""): self.returncode, self.stdout, self.stderr = rc, out, err
+def fake_ssh(args, input=None, **kw):
+    seen.append((args, input)); return R(0, "SAVED\n")
+ok, msg = S.send_kalshi_key(PEM + "\n", "129.153.10.20", "ubuntu", sshkey, run=fake_ssh, which=lambda n: "/usr/bin/ssh")
+args, inp = seen[-1]
+assert ok and "Zq9MARK" not in msg and "live unlock" in msg and inp == (PEM + "\n").encode("ascii")   # bytes: no CRLF on Windows
+assert args[:5] == ["/usr/bin/ssh", "-F", "none", "-i", sshkey] and "BatchMode=yes" in args and "ubuntu@129.153.10.20" in args
+assert "StrictHostKeyChecking=yes" in args and "StrictHostKeyChecking=accept-new" not in args
+assert all("Zq9MARK" not in a for a in args) and '[ "0" != 1 ]' in args[-1] and "chmod 600" in args[-1] and "umask 077" in args[-1]
+S.send_kalshi_key(PEM + "\n", "129.153.10.20", "ubuntu", sshkey, replace=True, run=fake_ssh, which=lambda n: "/usr/bin/ssh")
+assert '[ "1" != 1 ]' in seen[-1][0][-1]
+ok, msg = S.send_kalshi_key(PEM + "\n", "h.example.com", "ubuntu", sshkey, run=lambda a, input=None, **k: R(3, "EXISTS\n"), which=lambda n: "/usr/bin/ssh")
+assert not ok and "Replace" in msg
+ok, msg = S.send_kalshi_key(PEM + "\n", "h.example.com", "ubuntu", sshkey, run=lambda a, input=None, **k: R(255, "", "denied " + PEM), which=lambda n: "/usr/bin/ssh")
+assert not ok and "Zq9MARK" not in msg
+for err, word in (("@@@@@@@@\n@ WARNING: UNPROTECTED PRIVATE KEY FILE! @\n@@@@@@@@", "other accounts"),
+                  ("ubuntu@h: Permission denied (publickey).", "refused the SSH key"),
+                  ("Host key verification failed.", "fingerprint"), ("ssh: connect to host h port 22: Connection timed out", "did not answer")):
+    ok, msg = S.send_kalshi_key(PEM + "\n", "h.example.com", "ubuntu", sshkey, run=lambda a, input=None, **k: R(255, "", err), which=lambda n: "/usr/bin/ssh")
+    assert not ok and word in msg and "ssh -i" in msg, (err, msg)
+assert not S.send_kalshi_key(PEM + "\n", "h.example.com", "ubuntu", os.path.join(OUT, "a%d.key"), run=fake_ssh, which=lambda n: "/x")[0]
+assert not S.send_kalshi_key(PEM + "\n", "h.example.com", "ubuntu", os.path.join(OUT, "missing.key"), run=fake_ssh, which=lambda n: "/x")[0]
+assert not S.send_kalshi_key(PEM + "\n", "h.example.com", "ubuntu", sshkey, run=fake_ssh, which=lambda n: None)[0]
+# through the page: Origin check, validation, the key never echoed, the config remembered (not the key)
+S.SERVER_CFG = os.path.join(OUT, "server.json")
+real_send = S.send_kalshi_key
+S.send_kalshi_key = lambda pem, h, u, k, replace=False: (seen.append(("page", pem, h, u, k, replace)) or (True, "Saved on the server"))
+done4 = threading.Event(); tok4 = "K4"
+srv = S.Server(("127.0.0.1", 0), S.make_handler(tok4, done4, status=(True, "ok"), keystore=None))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+base = "http://127.0.0.1:%d" % srv.server_address[1]
+from urllib.parse import urlencode
+form = urlencode(dict(host="129.153.10.20", user="ubuntu", sshkey=sshkey, pem=PEM)).encode()
+code, body = req("/%s/kalshi" % tok4, form, origin="http://evil.example")
+assert code == 403 and not done4.is_set()
+code, body = req("/%s/kalshi" % tok4, form, origin="null")
+assert code == 403 and not done4.is_set()
+code, body = req("/%s/kalshi" % tok4, b"x" * 40000, origin=base)
+assert code == 400 and not done4.is_set()
+code, body = req("/%s/kalshi" % tok4, urlencode(dict(host="bad host", user="ubuntu", sshkey=sshkey, pem=PEM)).encode(), origin=base)
+assert code == 400 and "Zq9MARK" not in body and not done4.is_set()
+code, body = req("/%s/kalshi" % tok4, urlencode(dict(host="129.153.10.20", user="ubuntu", sshkey=sshkey, pem="nope")).encode(), origin=base)
+assert code == 400 and "does not look like" in body
+code, body = req("/%s/kalshi" % tok4, form, origin=base)
+assert code == 200 and "Saved on the server" in body and "Zq9MARK" not in body and done4.is_set()
+assert seen[-1][1] == PEM + "\n" and seen[-1][2:] == ("129.153.10.20", "ubuntu", sshkey, False)
+cfg = open(S.SERVER_CFG).read()
+assert "129.153.10.20" in cfg and "Zq9MARK" not in cfg and "PRIVATE" not in cfg
+code, body = req("/%s/" % tok4)   # the page remembers the address, never the key
+srv.shutdown()
+S.send_kalshi_key = real_send
+
 # no key file anywhere in the work tree, and the module never touches the trading files
 src = open(os.path.join(WORK, "settings.py")).read()
+srv_part = src[src.index("def valid_host"):src.index("def set_secret")]   # the server-key section, checked above
+doc_part = src[src.index("Kalshi key for the Oracle server (added"):src.index("Optional (added 2026-11-27)")]
+page_part = src[src.index("<h2>Kalshi key for the Oracle server</h2>"):src.index("<h2>Other switches</h2>")]
+const_part = src[src.index("MAX_PEM = 8192"):src.index("LIFETIME = ")]   # the server-key constants (remote command)
+core_src = src.replace(srv_part, "").replace(doc_part, "").replace(page_part, "").replace(const_part, "")
+assert "cat > \"$F.tmp\"" in const_part and "chmod 600" in const_part
 for bad in ("live.py", "paper.db", "live.db", "/portfolio", "import live", ".kalshi"):
-    assert bad not in src.replace("It never touches live.py, paper.db, live.db or the Kalshi key", ""), bad
+    assert bad not in core_src.replace("It never touches live.py, paper.db or live.db", ""), bad
+assert "open(" not in srv_part.replace("with open(path or SERVER_CFG", "").replace("with open(tmp,", "") and "pem" not in srv_part[srv_part.index("def save_server_cfg"):srv_part.index("def send_kalshi_key")]
+assert "input=pem" in srv_part and "import live" not in src and "live.py setup" in doc_part
+src = core_src
 alert_src = src[src.index("def set_alert_level"):src.index("def kill_on")]   # the one place that writes a file: the alert level
 rest = src.replace(alert_src, "")
 assert "log_message" in src and "127.0.0.1" in src and " open(" not in rest.replace("webbrowser.open(", "") and "write(" not in rest.replace("self.wfile.write(", "")
