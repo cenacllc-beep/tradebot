@@ -7,23 +7,23 @@
  },
  "data": [
   {
-   "age_hours": 0.0,
+   "age_hours": 0.5,
    "limit_hours": 6,
-   "newest_commit_at": "2026-12-25T17:58:14Z",
+   "newest_commit_at": "2026-12-25T18:28:34Z",
    "path": "research/data/live20",
    "problem": null,
    "state": "ok"
   },
   {
-   "age_hours": 0.6,
+   "age_hours": 0.5,
    "limit_hours": 3,
-   "newest_commit_at": "2026-12-25T17:25:20Z",
+   "newest_commit_at": "2026-12-25T18:25:20Z",
    "path": "research/data/plan19",
    "problem": null,
    "state": "ok"
   },
   {
-   "age_hours": 552.9,
+   "age_hours": 553.8,
    "limit_hours": null,
    "newest_commit_at": "2026-12-02T17:07:15Z",
    "path": "research/data/plan20",
@@ -31,7 +31,7 @@
    "state": "info"
   },
   {
-   "age_hours": 15.0,
+   "age_hours": 16.0,
    "limit_hours": null,
    "newest_commit_at": "2026-12-25T02:59:34Z",
    "path": "research/results",
@@ -39,7 +39,7 @@
    "state": "info"
   },
   {
-   "age_hours": 18.7,
+   "age_hours": 19.7,
    "limit_hours": 30,
    "newest_commit_at": "2026-12-24T23:15:06Z",
    "path": "trial",
@@ -48,8 +48,8 @@
   }
  ],
  "errors": [],
- "generated_at": "2026-12-25T17:58:28Z",
- "generated_at_la_paz": "2026-12-25 13:58",
+ "generated_at": "2026-12-25T18:56:59Z",
+ "generated_at_la_paz": "2026-12-25 14:56",
  "issue": "none",
  "key_present": true,
  "note": "Reads GitHub only; the PC is not reachable from here.",
@@ -66,23 +66,23 @@
     "attempt": 1,
     "branch": "main",
     "conclusion": null,
-    "created_at": "2026-12-25T17:58:12Z",
-    "event": "workflow_dispatch",
-    "id": 51825557351,
+    "created_at": "2026-12-25T18:56:42Z",
+    "event": "schedule",
+    "id": 51832680713,
     "status": "in_progress",
     "title": "Backup AI operator",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/51825557351"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/51832680713"
    },
    "latest_completed": {
     "attempt": 1,
     "branch": "main",
     "conclusion": "success",
-    "created_at": "2026-12-25T14:29:52Z",
+    "created_at": "2026-12-25T17:58:12Z",
     "event": "workflow_dispatch",
-    "id": 51799898414,
+    "id": 51825557351,
     "status": "completed",
     "title": "Backup AI operator",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/51799898414"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/51825557351"
    },
    "limit_minutes": 360,
    "name": "Backup AI operator",
@@ -93,7 +93,7 @@
    "state": "running"
   },
   {
-   "age_minutes": 263,
+   "age_minutes": 321,
    "expected_max_gap_minutes": 60,
    "file": "live20.yml",
    "latest": {
@@ -127,7 +127,7 @@
    "state": "running"
   },
   {
-   "age_minutes": 60012,
+   "age_minutes": 60071,
    "expected_max_gap_minutes": null,
    "file": "plan10.yml",
    "latest": {
@@ -159,7 +159,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 33367,
+   "age_minutes": 33425,
    "expected_max_gap_minutes": null,
    "file": "plan11.yml",
    "latest": {
@@ -191,7 +191,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 52815,
+   "age_minutes": 52873,
    "expected_max_gap_minutes": null,
    "file": "plan15.yml",
    "latest": {
@@ -223,7 +223,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 52240,
+   "age_minutes": 52298,
    "expected_max_gap_minutes": null,
    "file": "plan16.yml",
    "latest": {
@@ -255,7 +255,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 52239,
+   "age_minutes": 52297,
    "expected_max_gap_minutes": null,
    "file": "plan17.yml",
    "latest": {
@@ -287,7 +287,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 51059,
+   "age_minutes": 51117,
    "expected_max_gap_minutes": null,
    "file": "plan18.yml",
    "latest": {
@@ -319,17 +319,17 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 264,
+   "age_minutes": 323,
    "expected_max_gap_minutes": 60,
    "file": "plan19.yml",
    "latest": {
     "attempt": 1,
     "branch": "main",
-    "conclusion": null,
+    "conclusion": "success",
     "created_at": "2026-12-25T13:33:35Z",
     "event": "schedule",
     "id": 51793041193,
-    "status": "in_progress",
+    "status": "completed",
     "title": "PLAN19 hourly sample (research)",
     "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/51793041193"
    },
@@ -337,12 +337,12 @@
     "attempt": 1,
     "branch": "main",
     "conclusion": "success",
-    "created_at": "2026-12-25T05:47:22Z",
+    "created_at": "2026-12-25T13:33:35Z",
     "event": "schedule",
-    "id": 51734434038,
+    "id": 51793041193,
     "status": "completed",
     "title": "PLAN19 hourly sample (research)",
-    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/51734434038"
+    "url": "https://github.com/cenacllc-beep/tradebot/actions/runs/51793041193"
    },
    "limit_minutes": 180,
    "name": "PLAN19 hourly sample (research)",
@@ -350,10 +350,10 @@
    "schedule": [
     "5 * * * *"
    ],
-   "state": "running"
+   "state": "ok"
   },
   {
-   "age_minutes": 32931,
+   "age_minutes": 32990,
    "expected_max_gap_minutes": null,
    "file": "plan20.yml",
    "latest": {
@@ -385,7 +385,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 332,
+   "age_minutes": 391,
    "expected_max_gap_minutes": 1440,
    "file": "plan21.yml",
    "latest": {
@@ -422,7 +422,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 33000,
+   "age_minutes": 33058,
    "expected_max_gap_minutes": null,
    "file": "plan22.yml",
    "latest": {
@@ -454,7 +454,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 16,
+   "age_minutes": 74,
    "expected_max_gap_minutes": 60,
    "file": "plan23.yml",
    "latest": {
@@ -488,7 +488,7 @@
    "state": "running"
   },
   {
-   "age_minutes": 82,
+   "age_minutes": 140,
    "expected_max_gap_minutes": 1440,
    "file": "plan24.yml",
    "latest": {
@@ -522,7 +522,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 23002,
+   "age_minutes": 23060,
    "expected_max_gap_minutes": null,
    "file": "plan26.yml",
    "latest": {
@@ -554,7 +554,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 12032,
+   "age_minutes": 12091,
    "expected_max_gap_minutes": null,
    "file": "plan27.yml",
    "latest": {
@@ -586,7 +586,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 694,
+   "age_minutes": 753,
    "expected_max_gap_minutes": 1344,
    "file": "plan28.yml",
    "latest": {
@@ -621,7 +621,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 23000,
+   "age_minutes": 23058,
    "expected_max_gap_minutes": null,
    "file": "plan29.yml",
    "latest": {
@@ -667,7 +667,7 @@
    "state": "disabled"
   },
   {
-   "age_minutes": 52882,
+   "age_minutes": 52941,
    "expected_max_gap_minutes": null,
    "file": "probe18.yml",
    "latest": {
@@ -699,7 +699,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 42711,
+   "age_minutes": 42769,
    "expected_max_gap_minutes": null,
    "file": "probe19.yml",
    "latest": {
@@ -731,7 +731,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 33371,
+   "age_minutes": 33429,
    "expected_max_gap_minutes": null,
    "file": "probe22.yml",
    "latest": {
@@ -763,7 +763,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 23297,
+   "age_minutes": 23355,
    "expected_max_gap_minutes": null,
    "file": "probe27.yml",
    "latest": {
@@ -795,7 +795,7 @@
    "state": "manual-only"
   },
   {
-   "age_minutes": 379,
+   "age_minutes": 437,
    "expected_max_gap_minutes": 1230,
    "file": "tradebot-scan.yml",
    "latest": {
@@ -831,7 +831,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 1123,
+   "age_minutes": 1182,
    "expected_max_gap_minutes": 1200,
    "file": "tradebot-settle.yml",
    "latest": {
@@ -865,7 +865,7 @@
    "state": "ok"
   },
   {
-   "age_minutes": 391,
+   "age_minutes": 450,
    "expected_max_gap_minutes": 1260,
    "file": "trial-scan-backstop.yml",
    "latest": {
