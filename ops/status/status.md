@@ -1,45 +1,45 @@
 # Backup AI status
 
-Generated 2026-12-25 10:30 La Paz (2026-12-25T14:30:09Z UTC). Reads GitHub only; the PC is not reachable from here.
+Generated 2026-12-25 13:58 La Paz (2026-12-25T17:58:28Z UTC). Reads GitHub only; the PC is not reachable from here.
 
 Problems: 0
 
 | Workflow | State | Age (h) | Limit (h) |
 |---|---|---|---|
 | backup-ai.yml | running | 0.0 | 6.0 |
-| live20.yml | running | 0.9 | 3.0 |
-| plan10.yml | manual-only | 996.7 | - |
-| plan11.yml | manual-only | 552.6 | - |
-| plan15.yml | manual-only | 876.8 | - |
-| plan16.yml | manual-only | 867.2 | - |
-| plan17.yml | manual-only | 867.2 | - |
-| plan18.yml | manual-only | 847.5 | - |
-| plan19.yml | running | 0.9 | 3.0 |
-| plan20.yml | manual-only | 545.4 | - |
-| plan21.yml | ok | 2.1 | 30.0 |
-| plan22.yml | manual-only | 546.5 | - |
-| plan23.yml | running | 4.1 | 3.0 |
-| plan24.yml | ok | 22.0 | 30.0 |
-| plan26.yml | manual-only | 379.9 | - |
-| plan27.yml | manual-only | 197.1 | - |
-| plan28.yml | ok | 8.1 | 28.4 |
-| plan29.yml | manual-only | 379.9 | - |
+| live20.yml | running | 4.4 | 3.0 |
+| plan10.yml | manual-only | 1000.2 | - |
+| plan11.yml | manual-only | 556.1 | - |
+| plan15.yml | manual-only | 880.2 | - |
+| plan16.yml | manual-only | 870.7 | - |
+| plan17.yml | manual-only | 870.6 | - |
+| plan18.yml | manual-only | 851.0 | - |
+| plan19.yml | running | 4.4 | 3.0 |
+| plan20.yml | manual-only | 548.9 | - |
+| plan21.yml | ok | 5.5 | 30.0 |
+| plan22.yml | manual-only | 550.0 | - |
+| plan23.yml | running | 0.3 | 3.0 |
+| plan24.yml | ok | 1.4 | 30.0 |
+| plan26.yml | manual-only | 383.4 | - |
+| plan27.yml | manual-only | 200.5 | - |
+| plan28.yml | ok | 11.6 | 28.4 |
+| plan29.yml | manual-only | 383.3 | - |
 | plan5-lip.yml | disabled | - | - |
-| probe18.yml | manual-only | 877.9 | - |
-| probe19.yml | manual-only | 708.4 | - |
-| probe22.yml | manual-only | 552.7 | - |
-| probe27.yml | manual-only | 384.8 | - |
-| tradebot-scan.yml | ok | 2.8 | 26.5 |
-| tradebot-settle.yml | ok | 15.2 | 26.0 |
-| trial-scan-backstop.yml | ok | 3.0 | 27.0 |
+| probe18.yml | manual-only | 881.4 | - |
+| probe19.yml | manual-only | 711.9 | - |
+| probe22.yml | manual-only | 556.2 | - |
+| probe27.yml | manual-only | 388.3 | - |
+| tradebot-scan.yml | ok | 6.3 | 26.5 |
+| tradebot-settle.yml | ok | 18.7 | 26.0 |
+| trial-scan-backstop.yml | ok | 6.5 | 27.0 |
 
 | Data | State | Newest commit | Age (h) | Limit (h) |
 |---|---|---|---|---|
-| research/data/live20 | ok | 2026-12-25T14:29:22Z | 0.0 | 6 |
-| research/data/plan19 | ok | 2026-12-25T14:05:45Z | 0.4 | 3 |
-| research/data/plan20 | info | 2026-12-02T17:07:15Z | 549.4 | - |
-| research/results | info | 2026-12-25T02:59:34Z | 11.5 | - |
-| trial | ok | 2026-12-24T23:15:06Z | 15.3 | 30 |
+| research/data/live20 | ok | 2026-12-25T17:58:14Z | 0.0 | 6 |
+| research/data/plan19 | ok | 2026-12-25T17:25:20Z | 0.6 | 3 |
+| research/data/plan20 | info | 2026-12-02T17:07:15Z | 552.9 | - |
+| research/results | info | 2026-12-25T02:59:34Z | 15.0 | - |
+| trial | ok | 2026-12-24T23:15:06Z | 18.7 | 30 |
 
 ## Report (no AI)
 
