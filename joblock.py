@@ -71,6 +71,8 @@ def command(args):
     file that happens to sit in the current folder)."""
     if os.name == "nt" and args and args[0].lower().endswith((".bat", ".cmd")):
         return [os.environ.get("ComSpec") or os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "cmd.exe"), "/c"] + list(args)
+    if os.name != "nt" and args and args[0].lower() == "run.bat":   # the Linux server (2026-12-25): run.sh does the same steps
+        return ["bash", os.path.join(os.path.dirname(os.path.abspath(__file__)), "run.sh")] + list(args[1:])
     return list(args)
 
 

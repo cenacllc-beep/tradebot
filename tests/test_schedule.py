@@ -381,8 +381,8 @@ assert r.returncode == J.BUSY and "since" in r.stdout and sys.executable in r.st
 cmdline = J.command(["run.bat", "settle"])
 if os.name == "nt":   # the system's cmd.exe (ComSpec), never a cmd file in the current folder
     assert cmdline[0].lower().endswith("cmd.exe") and cmdline[1:] == ["/c", "run.bat", "settle"], cmdline
-else:
-    assert cmdline == ["run.bat", "settle"], cmdline
+else:   # the Linux server: run.sh, the same steps (2026-12-25)
+    assert cmdline == ["bash", os.path.join(os.path.abspath(WORK), "run.sh"), "settle"], cmdline
 assert J.main([]) == 2
 
 # ---- run_signed_out (2026-10-29, the user's request): the three jobs run whether or not the user is signed in ----

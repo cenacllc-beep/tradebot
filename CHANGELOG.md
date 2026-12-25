@@ -3281,3 +3281,17 @@ acceptance gate; no research collection or scoring was run for this correction.
   SHA-256 checked (loss_review d18b42ca, run.bat 08951343 CRLF, registry ef258283, run_all b7ac0194, test db714e67);
   test_loss_review and test_audit pass with the PC's Python 3.13; a first run by hand: "no new losing favorites or
   flips". PLAN28 itself runs on GitHub's runner only (frozen in commit b026d7ce, 09:00Z).
+- 2026-12-25 ~18:30Z Oracle Cloud server port (the user's choice "Let's use the oracle account", after the PC slept
+  from 18:29 Dec 24 to 10:39 Dec 25 and the Dec 24 evening scan never ran). Not deployed anywhere yet. run.sh (new):
+  the Linux twin of run.bat, same steps, order and exit codes (tests/test_server.py compares every command's steps and
+  checks the scan's exit-code branches with a fake Python). joblock.command maps "run.bat" to `bash run.sh` on Linux
+  (tests/test_schedule.py). ops/server/setup_server.sh: apt python3-venv and cron, time zone America/La_Paz (cron
+  restarted, UTC-4 checked), .venv with requirements-server.txt (the PC's versions: requests 2.34.2, cryptography 50.0.2
+  and dependencies), folders; never touches ~/.kalshi, opens no port, schedules nothing. ops/server/install_cron.sh:
+  the PC's jobs (evening 20:55, settle 14:51, hourly :20, live15 every 15 min), each with flock and a time limit, an
+  @reboot make-up evening run, and it installs only with --pc-tasks-are-off: only one computer may run the bot, and
+  there is no automatic failover between computers while live.py can place orders. Code review (fresh agent): run.sh
+  matches run.bat in every branch tested; BLOCKER fixed (the switch-over flag and steps); also fixed: cron restart and
+  zone check, CRON_TZ comment (Ubuntu's cron ignores it), @reboot make-up, live15 log written once, flock per job,
+  pinned versions, clearer Python check. Open before the switch-over: a new route for the cloud reports and the
+  off-machine copy (they read the PC's files today), and Oracle's idle-instance reclaim rule (Pay-As-You-Go stops it).
