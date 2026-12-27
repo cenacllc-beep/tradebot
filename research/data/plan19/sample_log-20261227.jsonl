@@ -14,3 +14,4 @@
 {"ts":1798376701.1370819,"day":"2026-12-27","universe":0,"sampled":0,"skipped":{"fee type not quadratic":392,"closes within 6 hours":16},"long_dated_programs":6192,"long_dated_usd_per_day":128835.37,"long_dated_total_reward":587755.0}
 {"ts":1798380300.5424633,"day":"2026-12-27","universe":0,"sampled":0,"skipped":{"fee type not quadratic":392,"closes within 6 hours":16},"long_dated_programs":6192,"long_dated_usd_per_day":128835.37,"long_dated_total_reward":587755.0}
 {"ts":1798383900.7496135,"day":"2026-12-27","universe":0,"sampled":0,"skipped":{"fee type not quadratic":392},"long_dated_programs":6231,"long_dated_usd_per_day":130421.27,"long_dated_total_reward":592690.0}
+{"ts":1798387315.2369957,"day":"2026-12-27","universe":0,"sampled":0,"skipped":{"fee type not quadratic":392},"long_dated_programs":6231,"long_dated_usd_per_day":130421.27,"long_dated_total_reward":592690.0}
