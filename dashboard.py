@@ -323,6 +323,23 @@ def real_section(D,tr,now):
         print("real-money view failed:",ex)
         return '<section class=panel><h2>Real money on Kalshi</h2><p class=neg>The real-money ledger could not be read (%s). <code>.\\run live status</code> shows the account.</p></section>'%e(str(ex))
 REPO_URL="https://github.com/cenacllc-beep/tradebot"
+def settings_section():
+    """Settings panel (added 2026-12-28 after the user's "Don't see a settings option in the dashboard to update api keys").
+    Presentation only: this page is a static file anyone holding it could read, so it never takes a key itself. It says what
+    the private settings page (settings.py: 127.0.0.1 only, one-time address) holds and how to open it. Placed at the end of
+    the page with the backup AI panel, so no panel above it moves (test_ui.py); the header links here."""
+    return ('<div class=panel id=settings role=region aria-labelledby=settings-h><h2 id=settings-h>Settings <span>API keys and switches</span></h2>'
+      '<p class=note><b>To open the settings page:</b> in the tradebot folder, double-click <code>Settings.cmd</code> '
+      '(or run <code>.\\run settings</code> in PowerShell there). It opens a private page in your browser that only this PC can reach, '
+      'at a one-time address. Keys are never typed into this dashboard: it is a plain file that anyone holding it could read.</p>'
+      '<ul class=note>'
+      '<li><b>Kalshi key for the Oracle server:</b> sends your Kalshi private key over SSH straight into a protected file on the server '
+      '(never saved on this PC, never shown again). First log in to the server once in a terminal and answer yes to its fingerprint.</li>'
+      '<li><b>NVIDIA API key</b> for the backup AI: saved straight to GitHub&#8217;s encrypted secrets (needs GitHub&#8217;s <code>gh</code> tool).</li>'
+      '<li><b>Alert level</b> for trades you place yourself on Kalshi (default $5 lost in 7 days).</li>'
+      '<li><b>Stop all trading now</b> (the kill switch; letting the bot trade again stays the typed <code>.\\run unkill</code>).</li></ul>'
+      '<p class=note>The Kalshi key for this PC is set with <code>.\\run live setup</code>. Switching real money on '
+      '(<code>live use prod</code>, <code>live unlock</code>), the real-money cap and the loss stops are deliberately not on any page.</p></div>')
 def backup_ai_section():
     """Backup AI (NVIDIA, on GitHub; CLAUDE.md section 3, 2026-11-26): links only. The key is never typed into this page:
     it is a static file that anyone holding it could read, so the button opens GitHub's own secret form, which stores the
@@ -826,7 +843,7 @@ def build_page(D,live=False):
     real=real_section(D,tr,now.timestamp())
     body=('<div class=wrap>'
       '<header class=top><div><h1>Tradebot</h1><p>Kalshi weather test: paper bets, and real-money copies of them placed only by live.py, within your limits.</p></div>'
-      '<div class=meta>%s<span>Updated %s</span></div></header>%s%s'
+      '<div class=meta>%s<span>Updated %s</span> <a href="#settings">Settings</a></div></header>%s%s'
       '<section class=hero><p class=q>Does the NWS forecast beat Kalshi&#8217;s prices on rain markets?</p><p class=answer>%s</p>'
       '<div class=gatehead><span>Go-live gate, %s rain markets only</span><b>%d of 4 checks pass</b></div>%s%s</section>'
       '<div class=two><section class="panel"><h2>What to do next</h2><ol class=todo>%s</ol><p class=foot>%s Run commands from the tradebot folder.</p></section>'
@@ -848,7 +865,7 @@ def build_page(D,live=False):
       table(["Market","Ver","Side","Contracts","Price","Fair","Cost incl. fee"],open_rows,"No open paper positions.",num=(3,4,5,6)),
       table(["Market","Ver","Side","Result","Outcome","P&amp;L"],done_rows,"No settled trades yet.",num=(5,)),
       table(["Version and type","Role","Logged","Resolved","Brier forecast","Brier market","Settled trades","P&amp;L"],ver_rows,"Nothing yet.",num=(2,3,4,5,6,7)),
-      attribution_section()+plan25_section(),backup_ai_section())   # last on the page: placed above the verdict it pushed it below the fold, so its
+      attribution_section()+plan25_section(),settings_section()+backup_ai_section())   # last on the page: placed above the verdict it pushed it below the fold, so its
                              # entrance animation was still running when the tooltip check hovered it (test_ui.py)
     return ('<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'
           '<title>Tradebot Dashboard</title><style>'+CSS+(AV.ACCT_CSS if AV else "")+(RV.CSS if RV else "")+(CV.CSS if CV else "")+'</style></head><body'+(' data-live=1' if live else '')+'>'+body+'<script>'+JS+(AV.ACCT_JS if AV else "")+(RV.JS if RV else "")+'</script></body></html>')

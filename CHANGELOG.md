@@ -3312,3 +3312,9 @@ acceptance gate; no research collection or scoring was run for this correction.
   ssh error mapping and key-line scrub, temp file cleanup and completeness check, -F none, '%' refused, label notes,
   config saved only after success, tests extended (exact remote command, null Origin, oversized body, PKCS#8, spaces).
 - 2026-12-25 18:05Z r115 deployed to the PC: settings.py 5f1029ea…, tests/test_settings.py 5b00685a… (backups\code_pre_r115). PC test file skips on Windows; a direct check on the PC (PEM trim, bytes on stdin, no CR) passed.
+- 2026-12-28 14:00Z r116 Dashboard: a "Settings" panel (id=settings, at the end of the page beside the backup AI panel, so no
+  panel above moves) and a "Settings" link in the header, after the user's "Don't see a settings option in the dashboard to
+  update api keys". It lists what the private settings page holds (Kalshi key for the Oracle server, NVIDIA key, alert level,
+  Stop all trading now) and how to open it; the dashboard itself never takes a key (a static file). New Settings.cmd in the
+  tradebot folder (double-click: `run.bat settings`). Presentation only. Tests: end_to_end, real_view, account_live,
+  settings, ui (66 checks x2) pass.
