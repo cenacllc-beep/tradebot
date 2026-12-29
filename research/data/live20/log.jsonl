@@ -2980,3 +2980,11 @@
 {"kind":"error","ts":1798511477.2,"minute":1798511460,"series":"KXPLATINUM15M","error":"giving up on /markets"}
 {"kind":"error","ts":1798511536.7,"minute":1798511520,"series":"KXKPOWMID15M","error":"giving up on /markets"}
 {"kind":"run_end","ts":1798511728.5,"minutes_read":30,"rows":836,"gaps":0}
+{"kind":"run_start","ts":1798511730.3,"minutes":30,"series":["KX10YRRATE15M","KX2YRRATE15M","KX30YRRATE15M","KX5YRRATE15M","KXADA15M","KXAUDUSD15M","KXBCH15M","KXBNB15M","KXBRENT15M","KXBTC15M","KXCOFFEE15M","KXCOPPER15M","KXCRYPTOCOMP15M","KXCRYPTOLEAD15M","KXDJIA15M","KXDOGE15M","KXETH15M","KXEURUSD15M","KXGBPUSD15M","KXGOLD15M","KXHYPE15M","KXINX15M","KXKPOWMID15M","KXNATGAS15M","KXNDQ15M","KXNEAR15M","KXPALLADIUM15M","KXPLATINUM15M","KXSILVER15M","KXSOL15M","KXTON15M","KXUSDCAD15M","KXUSDCNH15M","KXUSDCNY15M","KXUSDCZK15M","KXUSDHKD15M","KXUSDHUF15M","KXUSDIDR15M","KXUSDINR15M","KXUSDJPY15M","KXUSDKRW15M","KXUSDMXN15M","KXUSDMYR15M","KXUSDPHP15M","KXUSDPLN15M","KXUSDSGD15M","KXUSDTHB15M","KXUSDTRY15M","KXUSDTWD15M","KXUSDZAR15M","KXWTI15M","KXXRP15M","KXZEC15M"],"source":"file"}
+{"kind":"error","ts":1798512321.6,"minute":1798512300,"series":"KXUSDMYR15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798512993.4,"minute":1798512960,"series":"KXUSDTWD15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798513218.4,"minute":1798513200,"series":"KXUSDCNY15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798513232.0,"minute":1798513200,"series":"KXUSDTWD15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798513394.4,"minute":1798513380,"series":"KXUSDCZK15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798513514.2,"minute":1798513500,"series":"KXUSDCNY15M","error":"giving up on /markets"}
+{"kind":"run_end","ts":1798513520.7,"minutes_read":30,"rows":841,"gaps":0}
