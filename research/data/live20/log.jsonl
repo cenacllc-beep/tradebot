@@ -2988,3 +2988,16 @@
 {"kind":"error","ts":1798513394.4,"minute":1798513380,"series":"KXUSDCZK15M","error":"giving up on /markets"}
 {"kind":"error","ts":1798513514.2,"minute":1798513500,"series":"KXUSDCNY15M","error":"giving up on /markets"}
 {"kind":"run_end","ts":1798513520.7,"minutes_read":30,"rows":841,"gaps":0}
+{"kind":"run_start","ts":1798513533.7,"minutes":30,"series":["KX10YRRATE15M","KX2YRRATE15M","KX30YRRATE15M","KX5YRRATE15M","KXADA15M","KXAUDUSD15M","KXBCH15M","KXBNB15M","KXBRENT15M","KXBTC15M","KXCOFFEE15M","KXCOPPER15M","KXCRYPTOCOMP15M","KXCRYPTOLEAD15M","KXDJIA15M","KXDOGE15M","KXETH15M","KXEURUSD15M","KXGBPUSD15M","KXGOLD15M","KXHYPE15M","KXINX15M","KXKPOWMID15M","KXNATGAS15M","KXNDQ15M","KXNEAR15M","KXPALLADIUM15M","KXPLATINUM15M","KXSILVER15M","KXSOL15M","KXTON15M","KXUSDCAD15M","KXUSDCNH15M","KXUSDCNY15M","KXUSDCZK15M","KXUSDHKD15M","KXUSDHUF15M","KXUSDIDR15M","KXUSDINR15M","KXUSDJPY15M","KXUSDKRW15M","KXUSDMXN15M","KXUSDMYR15M","KXUSDPHP15M","KXUSDPLN15M","KXUSDSGD15M","KXUSDTHB15M","KXUSDTRY15M","KXUSDTWD15M","KXUSDZAR15M","KXWTI15M","KXXRP15M","KXZEC15M"],"source":"file"}
+{"kind":"error","ts":1798513648.4,"minute":1798513620,"series":"KXUSDZAR15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798513878.7,"minute":1798513860,"series":"KXUSDHKD15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798513886.3,"minute":1798513860,"series":"KXUSDMYR15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798513893.8,"minute":1798513860,"series":"KXUSDTWD15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798514005.9,"minute":1798513980,"series":"KXUSDTHB15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798514131.1,"minute":1798514100,"series":"KXUSDTHB15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798514179.8,"minute":1798514160,"series":"KXUSDHUF15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798514354.4,"minute":1798514340,"series":"KXUSDCNY15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798514367.9,"minute":1798514340,"series":"KXUSDTWD15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798514478.6,"minute":1798514460,"series":"KXUSDHKD15M","error":"giving up on /markets"}
+{"kind":"error","ts":1798514538.8,"minute":1798514520,"series":"KXUSDIDR15M","error":"giving up on /markets"}
+{"kind":"run_end","ts":1798515309.3,"minutes_read":30,"rows":840,"gaps":0}
