@@ -3340,7 +3340,7 @@ acceptance gate; no research collection or scoring was run for this correction.
   maker fee 0, fills from Kalshi minute candles via shadow.fill_time plus a stricter trades-only rule reported beside it;
   market days Jan 1-May 31 2027; one look at 60 complete market days; Holm over M1/M2 at 0.025 + block bootstrap + arm
   total > 0; descriptive: fills first-in-line vs joined, adverse selection, T total, unrounded-fee gain):
-  research/PLAN35.md e1322190af972ff1fa8d9a060118b8a9990d8731bbbedd1ad0c2f40f692d01de, research/plan35.py 1ddac36cee26707f10b4ca930e4650b9b5d6fe2564bdd3ee1bf230199d1254a4;  at the deploy; run in the settle job. Reviews
+  research/PLAN35.md e1322190af972ff1fa8d9a060118b8a9990d8731bbbedd1ad0c2f40f692d01de, research/plan35.py 1ddac36cee26707f10b4ca930e4650b9b5d6fe2564bdd3ee1bf230199d1254a4; `plan35.py freeze` at the deploy; run in the settle job. Reviews
   (fresh agents): statistician no blocker; fixed: what the test can detect, strict fill rule, one-contract scope, the
   1c fee rounding reported unrounded, complete-day rule, bootstrap guard under 5 days. Code review: BLOCKER PLAN36
   duplicated PLAN30 (temperature favorites, frozen 2026-12-22): PLAN36 dropped before freezing (never run); fixed in
