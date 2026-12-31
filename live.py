@@ -99,6 +99,21 @@ FAV_LO,FAV_HI,FAV_CAP=0.85,0.97,5
 FAV_SIZING="pool"
 WEATHER_SHARD="0"
 FAV_MAX_N=50
+# Payout tilt (the user's choice of 2026-12-31 16:14 New York: "We need to make those intelligent improvements ASAP to real
+# money trading", answering "Tilt, keep all" and "No cap"). Still buys every 85-97c favorite, under every lock, cap and stop
+# above, but (1) when an evening has more favorites than FAV_CAP, the cheaper ones (which pay more per dollar if they win)
+# are chosen first, and (2) the weather pool gives a pick asking at most FAV_TILT_HI a FAV_TILT_W-times larger share than a
+# 94-97c pick. Chosen after looking at past favorites (85-93c earned about 3x more per dollar than 94-97c, from 383 markets,
+# most before the Dec 8 switch, within chance), so it is untested; it makes single losses bigger. PLAN25 (paper) is
+# unchanged. FAV_TILT=False restores the even split and the (market day, ticker) order.
+FAV_TILT=True
+FAV_TILT_HI,FAV_TILT_W=0.93,2.0
+# No Seattle (the user's instruction of 2026-12-31 17:00 New York: "For Seattle no more real money bets but test my theory
+# for a week"): favorites on these cities' markets are never bought (dropped in fav_rows, so place() refuses them too, and
+# the evening's next favorite may take the slot). Only ever removes orders. Paper keeps logging them; research/plan34.py
+# scores the user's "bet the opposite" theory on them for Jan 1-7, 2027.
+FAV_SKIP_CITIES=("SEA",)
+def fav_weight(p): return FAV_TILT_W if FAV_TILT and p<=FAV_TILT_HI+1e-9 else 1.0
 # Dual-side validation and drift guard (the user's instruction of 2026-12-09 09:34: "For every live signal, enforce
 # dual-side validation by calculating the inverse setup, and reject any execution where live data drift exceeds
 # threshold limits"). Before each favorites order: the live book must be two-sided (0 < bid < ask < 1); the inverse
@@ -502,7 +517,8 @@ def fav_rows(since):
     as a negative paper_id so live.db's one-order-per-key index applies; key = -(first 12 hex digits of the SHA-256 of the
     decision_id), stable even if paper.db is rebuilt). Only evening-scan rows of v3's rain strategy for
     markets with a v3 obs row, before the market's day, with 0 < bid < ask < 1; the first per ticker; exactly one side
-    asking 85-97c; at most FAV_CAP an evening in (market day, ticker) order. Rows older than MIRROR_HOURS are never used."""
+    asking 85-97c; at most FAV_CAP an evening in (market day, ticker) order, or with FAV_TILT cheapest first (then market day,
+    ticker). Markets of FAV_SKIP_CITIES (Seattle) are dropped before the cap. Rows older than MIRROR_HOURS are never used."""
     p=paper_ro()
     if p is None: return []
     try:
@@ -520,12 +536,15 @@ def fav_rows(since):
     def md(t):
         try: return datetime.strptime(t.split("-")[1],"%y%b%d").date()
         except (IndexError,ValueError): return date.max
-    out,per={},{}
-    for rid,ts,t,bid,ask in sorted(first,key=lambda r:(evening(r[1]),md(r[2]),r[2])):
+    cand=[]
+    for rid,ts,t,bid,ask in first:
         fav=[(sd,px) for sd,px in (("yes",ask),("no",round(1-bid,6))) if FAV_LO-1e-9<=px<=FAV_HI+1e-9]
+        if len(fav)==1 and t.rsplit("-",1)[-1].upper() not in FAV_SKIP_CITIES: cand.append((rid,ts,t,bid,ask,fav[0][0],fav[0][1]))
+    out,per={},{}
+    for rid,ts,t,bid,ask,sd,px in sorted(cand,key=lambda r:(evening(r[1]),round(r[6],6) if FAV_TILT else 0,md(r[2]),r[2])):
         n=evening(ts)
-        if len(fav)!=1 or per.get(n,0)>=FAV_CAP: continue
-        per[n]=per.get(n,0)+1; out[rid]=(fav_key(rid),ts,t,fav[0][0],fav[0][1],bid,ask)
+        if per.get(n,0)>=FAV_CAP: continue
+        per[n]=per.get(n,0)+1; out[rid]=(fav_key(rid),ts,t,sd,px,bid,ask)
     return [r for r in out.values() if r[1]>=since and r[1]>=now()-MIRROR_HOURS*3600]
 def fav_key(decision_id):
     import hashlib
@@ -591,6 +610,8 @@ def place(cl,c,env,paper_id,t,side,n,cents,note):
     why=lock_reason(c,env,s)
     if why: raise ExchangeError("locked: "+why)
     if side not in ("yes","no") or not isinstance(n,int) or n<1 or not isinstance(cents,int) or not 1<=cents<=99: raise ExchangeError("bad order")
+    if paper_id is not None and str(t).rsplit("-",1)[-1].upper() in FAV_SKIP_CITIES:   # every path, copies included (removes orders only)
+        raise ExchangeError("no real-money bets on %s (your instruction of 2026-12-31)"%str(t).rsplit("-",1)[-1].upper())
     if paper_id is None:
         if env!="demo" or n!=1: raise ExchangeError("only the 1-contract demo test may be placed without a paper trade")
         coid="tb-%s-x-%d"%(env,int(now()*1000))
@@ -742,10 +763,11 @@ def favorites(cl,c,env,since):
     pool=shard_cash(cl) if FAV_SIZING=="pool" else None
     print("live (%s): favorites 85-97c: cash $%.2f, at risk $%.2f of $%.2f%s"%(env,cash,risk,MAX_AT_RISK,
           "" if FAV_SIZING!="pool" else (", weather pool $%.2f split over the picks"%pool if pool is not None else ", weather pool unreadable: one contract each")))
-    left=len(todo)
+    wleft=sum(fav_weight(r[4]) for r in todo)   # the pool's split: each pick's weight over the picks still to buy
     for key,ts,t,side,ask,sbid,sask in todo:
-        share=None if pool is None else pool/max(1,left)
-        left-=1
+        w=fav_weight(ask)
+        share=None if pool is None else pool*w/max(w,wleft)
+        wleft-=w
         cents=cents_for(ask)
         def skip(why):
             c.execute("insert into orders(ts,env,paper_id,ticker,side,count,limit_cents,status,note) values(?,?,?,?,?,?,?,?,?)",(now(),env,key,t,side,1,cents,"skipped",why)); c.commit()
@@ -836,7 +858,8 @@ def status():
     if k.get("key_id"): print("Key ID: %s...  key file: %s (%s)"%(k["key_id"][:4],k.get("key_file"),"found" if os.path.isfile(k.get("key_file") or "") else "MISSING"))
     print("Orders: "+((lock_reason(c,env,s) or "allowed") if ready(k) else "none (no %s account set up yet)"%env))
     if LIVE_STRATEGY=="favorites": print("Strategy: strong favorites 85-97c, at most %d an evening (your decision of 2026-12-08; PLAN25's C rule, untested on new markets), %s. Paper bets are not copied."%(FAV_CAP,
-        "the whole weather pool split over each evening's picks (your choice of 2026-12-22)" if FAV_SIZING=="pool" else "one contract each"))
+        (("the whole weather pool split over each evening's picks (your choice of 2026-12-22)"+("; 85-93c picks get a %gx share (your choice of 2026-12-31, untested)"%FAV_TILT_W if FAV_TILT else "")) if FAV_SIZING=="pool" else "one contract each")
+          +("; cheapest favorites chosen first" if FAV_TILT else "")+("; no bets on %s"%", ".join(FAV_SKIP_CITIES) if FAV_SKIP_CITIES else "")))
     else:
         print("Filter: 'no rain' paper bets are not copied when v3 itself says rain %d%% or more (your rule of 2026-11-06)"%round(SKIP_NO_FROM*100))
         if AGREE_6H: print("Filter: a paper bet is copied only if v3's hours in 6-hour blocks also give the bot's %d-point edge on the same side, within its %d-point veto (your rule of 2026-11-07)"%(round(MIN_EDGE*100),round(VETO_MAX_GAP*100)))

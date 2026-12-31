@@ -742,6 +742,8 @@ print("account snapshot ok")
 # ---------- LIVE_STRATEGY "favorites" (the user's decision of 2026-12-08): PLAN25's C rule on a fresh ledger ----------
 import sqlite3 as _sq
 live.LIVE_STRATEGY="favorites"
+assert live.FAV_TILT is True and live.FAV_TILT_HI==0.93 and live.FAV_TILT_W==2.0   # shipped 2026-12-31 (the user's "Tilt, keep all")
+live.FAV_TILT=False   # the checks below are of the plain rule (even split, ticker order); the tilt is checked after them
 FPAPER=os.path.join(OUT,"fav_paper.db"); FLIVE=os.path.join(OUT,"fav_live.db")
 old_paper,old_live=live.PAPER,live.LIVE_DB; live.PAPER,live.LIVE_DB=FPAPER,FLIVE
 fp=_sq.connect(FPAPER)
@@ -878,6 +880,33 @@ live.shard_cash=lambda cl: None   # unreadable: one contract each (fails safe)
 pn=len(F.posts()); out,_=run(live.mirror)
 assert len(F.posts())-pn==5 and all(x[3]["count"]=="1.00" for x in F.posts()[pn:]) and "weather pool unreadable" in out, out
 live.shard_cash=real_sc
+# payout tilt (the user's choice of 2026-12-31): cheapest picks first under the evening cap, and 85-93c picks a 2x pool share
+assert live.FAV_SKIP_CITIES==("SEA",)
+fdec("KXRAIN-26DEC10-SEA",0.05,0.06,scan="ev1-retry")   # NO 95c in Seattle: never a pick (the user's 2026-12-31 rule)
+fp.commit(); assert "KXRAIN-26DEC10-SEA" not in [r[2] for r in live.fav_rows(0)]
+live.FAV_CAP=50; assert "KXRAIN-26DEC10-SEA" not in [r[2] for r in live.fav_rows(0)]   # not even with room under the cap
+live.FAV_SKIP_CITIES=(); assert "KXRAIN-26DEC10-SEA" in [r[2] for r in live.fav_rows(0)]; live.FAV_SKIP_CITIES=("SEA",); live.FAV_CAP=5
+for pid_ in (-5,5):   # place() refuses Seattle itself, on the favorites path and on the copy path
+    try: live.place(cl_,c_,"demo",pid_,"KXRAIN-26DEC10-SEA","no",1,95,"t"); raise AssertionError("SEA placed")
+    except live.ExchangeError as e_: assert "no real-money bets on SEA" in str(e_), e_
+live.FAV_TILT=True
+picks_t=live.fav_rows(0)
+assert len(picks_t)==5 and "KXRAIN-26DEC10-BBB" not in [r[2] for r in picks_t] and all(r[4]<=0.90+1e-9 for r in picks_t), picks_t   # the 94c NO pick drops for the 90c ones
+assert [r[4] for r in picks_t]==sorted(r[4] for r in picks_t)
+assert live.fav_weight(0.85)==2.0 and live.fav_weight(0.93)==2.0 and live.fav_weight(0.94)==1.0 and live.fav_weight(0.97)==1.0
+live.FAV_TILT=False; assert live.fav_weight(0.85)==1.0; live.FAV_TILT=True
+fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
+for t_,b_,a_ in (("KXRAIN-26DEC10-CHP",0.85,0.86),("KXRAIN-26DEC10-DRR",0.95,0.96)): F.markets[t_]=mk(t_,bid=b_,ask=a_)
+tilt_rows=[(-902,NOW-300,"KXRAIN-26DEC10-DRR","yes",0.96,0.95,0.96),(-901,NOW-300,"KXRAIN-26DEC10-CHP","yes",0.86,0.85,0.86)]   # dearer first: the split does not depend on order
+real_fr=live.fav_rows; live.fav_rows=lambda since: list(tilt_rows); live.shard_cash=lambda cl: 9.00
+pn=len(F.posts()); out,_=run(live.mirror)
+got_t={x[3]["ticker"]:x[3]["count"] for x in F.posts()[pn:]}
+# $9.00 split 2:1: the 96c pick's share is $3.00 (3 contracts, $2.89), the 86c pick gets the remaining $6.11 (7 contracts,
+# $6.08; an even $4.50 split would give it 5); never more than the pool
+assert got_t=={"KXRAIN-26DEC10-CHP":"7.00","KXRAIN-26DEC10-DRR":"3.00"}, (out,got_t)
+assert fl.execute("select coalesce(sum(cost+fees),0) from orders where status='executed'").fetchone()[0]<=9.00+1e-9
+live.fav_rows=real_fr; live.shard_cash=real_sc; live.FAV_TILT=False
+fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
 # place(): more than FAV_MAX_N refused; with FAV_SIZING "one", more than 1 refused
 fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
 k0,_,t0,sd0,a0,_,_=live.fav_rows(0)[0]; c0=live.cents_for(a0)

@@ -3318,3 +3318,19 @@ acceptance gate; no research collection or scoring was run for this correction.
   Stop all trading now) and how to open it; the dashboard itself never takes a key (a static file). New Settings.cmd in the
   tradebot folder (double-click: `run.bat settings`). Presentation only. Tests: end_to_end, real_view, account_live,
   settings, ui (66 checks x2) pass.
+- 2026-12-31 ~21:30Z r117 Real money: payout tilt and no Seattle (the user's "We need to make those intelligent
+  improvements ASAP to real money trading", answering "Tilt, keep all" and "No cap", then "For Seattle no more real money
+  bets but test my theory for a week"). live.py: FAV_TILT=True (FAV_TILT_HI 0.93, FAV_TILT_W 2.0): every 85-97c favorite
+  is still bought, but with more than FAV_CAP=5 in an evening the cheapest are chosen first, and the weather pool gives
+  85-93c picks a 2x share (share = pool x weight / weights of the picks still to buy; a skipped pick's share passes on).
+  No per-bet cap (his choice; he was told one loss can now hit the 25% drawdown end rule). FAV_SKIP_CITIES=("SEA",):
+  Seattle favorites dropped in fav_rows, and place() refuses any SEA ticker on every path (only removes orders). Every
+  lock, cap, stop and market check unchanged; PLAN25 (paper) unchanged. Basis: 383 past favorites (85-93c earned about 3x
+  more per dollar than 94-97c), mostly before the Dec 8 switch and within chance: untested. Code review (fresh agent): no
+  blocker; fixed: Seattle refused in place() for copies too, direct place() refusal test, order-independent 2x test,
+  status text; left: the cheapest-first test uses equal prices beyond the dropped 94c pick (the order is plain sort code).
+- 2026-12-31 PLAN34 frozen (Seattle: the opposite of the favorite vs the favorite, market days Jan 1-7 2027, $5 a bet,
+  paper, descriptive only): research/PLAN34.md 74846558bc7950767adcf483ba45f15b2d6e581aa1600083c51aaca0691bc6e0, research/plan34.py 9c4465b5cf16841b77ecbb0d84a93251f5cfb9acecc772a165224bc0a86b5d7a. Statistician review: no blocker; fixed:
+  the lopsided payoff and chance of a lucky week stated in the plan and the report, the source of the 22/20 figure and
+  the real-money Seattle record given separately, pending vs void, the report date, "every favorite" scope, the label,
+  tests for >97c, both sides and pending. Frozen before any counted result (Jan 1 quotes may already exist; no results).
