@@ -81,6 +81,8 @@ settle() {
   "$PY" research/plan33.py auto
   # Loss review (2026-12-24): records each losing favorite or flip once; read-only, no network.
   "$PY" research/loss_review.py
+  # PLAN35 (2026-12-31): resting-order favorites (reads Kalshi minute candles, places nothing); paper.
+  "$PY" research/plan35.py auto
   "$PY" backup.py postsettle
   "$PY" dashboard.py --no-open
   "$PY" freshness.py

@@ -118,6 +118,10 @@ REGISTRY=[
    "The same Kalshi daily-high 2-degree brackets mirrored on Polymarket (7 cities; neutral, Kalshi-picked and Polymarket-picked favorites, 5 contracts a leg): price and result compared pair by pair","one-week price reading after Dec 31; paired look at 60 market days"),
  S("rain.flips.plan33","plan33","flips","FORWARD_TEST","research","research/PLAN33.md","2026-12-24",
    "Pure flips: the other side of the paper bot's v3 rain bets under 25c, nothing else, about $1 a bet, from market day Dec 25","futility at 40 market days, final at 100"),
+ S("seattle.opposite.plan34","plan34","flips","FORWARD_TEST","research","research/PLAN34.md","2026-12-31",
+   "Seattle rain: the opposite of the 85-97c favorite vs the favorite, $5 paper bets, market days Jan 1-7 2027 (the user's theory; real money stopped Seattle)","descriptive report once the week settles (Jan 8-9)"),
+ S("rain.favorites.maker.plan35","plan35","favorites","FORWARD_TEST","research","research/PLAN35.md","2026-12-31",
+   "85-97c rain favorites bought with a resting bid 1c or 2c under the ask vs paying the ask, one contract, fills from Kalshi minute candles, from market day Jan 1","one look at 60 market days"),
  S("rain.ecmwf.plan28","plan28","forecast_alpha","FORWARD_TEST","research","research/PLAN28.md","2026-12-09",
    "ECMWF open IFS ensemble (50 members) on Kalshi's rain markets, follow and bet against; AIFS accuracy only","collecting daily; 60 market days counted after the freeze"),
 ]

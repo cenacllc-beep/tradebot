@@ -3335,3 +3335,20 @@ acceptance gate; no research collection or scoring was run for this correction.
   the real-money Seattle record given separately, pending vs void, the report date, "every favorite" scope, the label,
   tests for >97c, both sides and pending. Frozen before any counted result (Jan 1 quotes may already exist; no results).
 - 2026-12-31 21:05Z r117 deployed to the PC: live.py 538850bb…, tests/test_live.py dd710c60…, research/PLAN34.md 74846558…, research/plan34.py 9c4465b5…, tests/test_plan34.py bc2b8ccb… (backups\code_pre_r117). test_plan34 passes on the PC; test_live stops on Windows at the existing "lost live.db" rename step (same with the previous version: an open SQLite file cannot be renamed on Windows), passes in full on Linux; live.py status shows the new rule. One-week PLAN34 update scheduled for Jan 8 16:00 La Paz.
+- 2026-12-31 ~23:40Z r118 (the user's "Implement all your recommendations above"): PLAN35 frozen, loss model, PLAN36
+  dropped. PLAN35 (85-97c rain favorites bought with a resting bid 1c/2c under the ask vs paying the ask; one contract,
+  maker fee 0, fills from Kalshi minute candles via shadow.fill_time plus a stricter trades-only rule reported beside it;
+  market days Jan 1-May 31 2027; one look at 60 complete market days; Holm over M1/M2 at 0.025 + block bootstrap + arm
+  total > 0; descriptive: fills first-in-line vs joined, adverse selection, T total, unrounded-fee gain):
+  research/PLAN35.md e1322190af972ff1fa8d9a060118b8a9990d8731bbbedd1ad0c2f40f692d01de, research/plan35.py 1ddac36cee26707f10b4ca930e4650b9b5d6fe2564bdd3ee1bf230199d1254a4;  at the deploy; run in the settle job. Reviews
+  (fresh agents): statistician no blocker; fixed: what the test can detect, strict fill rule, one-contract scope, the
+  1c fee rounding reported unrounded, complete-day rule, bootstrap guard under 5 days. Code review: BLOCKER PLAN36
+  duplicated PLAN30 (temperature favorites, frozen 2026-12-22): PLAN36 dropped before freezing (never run); fixed in
+  PLAN35: complete-day rule, bootstrap guard, damaged-line tolerance, old database without market_results, amendments
+  pinned by hash, missing frozen file stops the look, off-folder copies (Documents\tradebot_backups\plan35), empty
+  candles pending, tests in run_all. Left: date.today() local date for the look (hours only); a hung Kalshi call can
+  delay the job up to 60 s a pending day, as shadow.py. research/loss_model.py: plain-Python logistic regression of
+  favorite losses (no new package; statsmodels not installed), descriptive and in-sample, by hand only; wording fixed
+  (west term chosen after the user's Seattle remark, multiplicity, few losses, fitted values in-sample, raw counts),
+  pinned to forecast_alpha.rain.v3 rows. registry.py: PLAN34 and PLAN35 added. test_audit fails now and then on
+  backups named in the same second (passes on rerun; not related).

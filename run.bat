@@ -135,6 +135,8 @@ rem PLAN33 (2026-12-24): pure flips of the bot's rain bets under 25c, paper; rea
 "%PY%" research\plan33.py auto
 rem Loss review (2026-12-24): records each losing favorite or flip once with what the bot saw before the bet; read-only, no network.
 "%PY%" research\loss_review.py
+rem PLAN35 (2026-12-31): resting-order favorites (reads Kalshi minute candles, places nothing); paper.
+"%PY%" research\plan35.py auto
 "%PY%" backup.py postsettle
 "%PY%" dashboard.py --no-open
 "%PY%" freshness.py
