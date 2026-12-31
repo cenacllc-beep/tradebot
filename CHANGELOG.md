@@ -3352,3 +3352,4 @@ acceptance gate; no research collection or scoring was run for this correction.
   (west term chosen after the user's Seattle remark, multiplicity, few losses, fitted values in-sample, raw counts),
   pinned to forecast_alpha.rain.v3 rows. registry.py: PLAN34 and PLAN35 added. test_audit fails now and then on
   backups named in the same second (passes on rerun; not related).
+- 2026-12-31 23:35Z r118 deployed to the PC: research/PLAN35.md e1322190…, research/plan35.py 1ddac36c…, research/loss_model.py a726f566…, registry.py 13300f8c…, run.bat 138394c1… (CRLF), tests/test_plan35.py, tests/test_loss_model.py; tests/run_all.py on the PC got the 3 new lines only (backups\code_pre_r118). PC tests: plan35, loss_model, plan34 pass. `plan35.py freeze`: identity stored (and copied off the folder) before the first market day starts. Loss model on the real data: 383 favorites, 16 lost; Pacific coast 5/40, the rest 11/343.
