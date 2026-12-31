@@ -3334,3 +3334,4 @@ acceptance gate; no research collection or scoring was run for this correction.
   the lopsided payoff and chance of a lucky week stated in the plan and the report, the source of the 22/20 figure and
   the real-money Seattle record given separately, pending vs void, the report date, "every favorite" scope, the label,
   tests for >97c, both sides and pending. Frozen before any counted result (Jan 1 quotes may already exist; no results).
+- 2026-12-31 21:05Z r117 deployed to the PC: live.py 538850bb…, tests/test_live.py dd710c60…, research/PLAN34.md 74846558…, research/plan34.py 9c4465b5…, tests/test_plan34.py bc2b8ccb… (backups\code_pre_r117). test_plan34 passes on the PC; test_live stops on Windows at the existing "lost live.db" rename step (same with the previous version: an open SQLite file cannot be renamed on Windows), passes in full on Linux; live.py status shows the new rule. One-week PLAN34 update scheduled for Jan 8 16:00 La Paz.
