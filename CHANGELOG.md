@@ -3361,3 +3361,4 @@ acceptance gate; no research collection or scoring was run for this correction.
   untested). No pattern in side, price band, spread, month, hours before the day or forecast disagreement (11 cases, 1
   loss); three days had two losses each (shared weather). Paper keeps logging these cities. Code review (fresh agent): no
   blocker; fixed: a stronger test that other cities stay, the fav_rows docstring.
+- 2027-01-01 05:02Z r119 deployed to the PC after the scan window: live.py 8fec7f3b…, tests/test_live.py 6c936808… (backups\code_pre_r119); no order in flight; live.py status shows "no bets on SEA, SFO, LAX"; tests pass on Linux (the Windows run stops at the existing lost-live.db rename step).
