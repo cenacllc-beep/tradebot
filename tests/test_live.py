@@ -881,14 +881,19 @@ pn=len(F.posts()); out,_=run(live.mirror)
 assert len(F.posts())-pn==5 and all(x[3]["count"]=="1.00" for x in F.posts()[pn:]) and "weather pool unreadable" in out, out
 live.shard_cash=real_sc
 # payout tilt (the user's choice of 2026-12-31): cheapest picks first under the evening cap, and 85-93c picks a 2x pool share
-assert live.FAV_SKIP_CITIES==("SEA",)
+assert live.FAV_SKIP_CITIES==("SEA","SFO","LAX")
 fdec("KXRAIN-26DEC10-SEA",0.05,0.06,scan="ev1-retry")   # NO 95c in Seattle: never a pick (the user's 2026-12-31 rule)
 fp.commit(); assert "KXRAIN-26DEC10-SEA" not in [r[2] for r in live.fav_rows(0)]
+fdec("KXRAIN-26DEC10-SFO",0.05,0.06,scan="ev1-retry"); fdec("KXRAIN-26DEC10-NYC",0.05,0.06,scan="ev1-retry"); fp.commit()
 live.FAV_CAP=50; assert "KXRAIN-26DEC10-SEA" not in [r[2] for r in live.fav_rows(0)]   # not even with room under the cap
-live.FAV_SKIP_CITIES=(); assert "KXRAIN-26DEC10-SEA" in [r[2] for r in live.fav_rows(0)]; live.FAV_SKIP_CITIES=("SEA",); live.FAV_CAP=5
-for pid_ in (-5,5):   # place() refuses Seattle itself, on the favorites path and on the copy path
-    try: live.place(cl_,c_,"demo",pid_,"KXRAIN-26DEC10-SEA","no",1,95,"t"); raise AssertionError("SEA placed")
-    except live.ExchangeError as e_: assert "no real-money bets on SEA" in str(e_), e_
+assert "KXRAIN-26DEC10-SFO" not in [r[2] for r in live.fav_rows(0)] and "KXRAIN-26DEC10-NYC" in [r[2] for r in live.fav_rows(0)]   # other cities stay
+live.FAV_SKIP_CITIES=(); assert "KXRAIN-26DEC10-SEA" in [r[2] for r in live.fav_rows(0)]; live.FAV_SKIP_CITIES=("SEA","SFO","LAX"); live.FAV_CAP=5
+for pid_ in (-5,5):   # place() refuses Seattle, San Francisco and Los Angeles itself, on the favorites path and the copy path
+    for city_ in ("SEA","SFO","LAX"):
+        try: live.place(cl_,c_,"demo",pid_,"KXRAIN-26DEC10-"+city_,"no",1,95,"t"); raise AssertionError(city_+" placed")
+        except live.ExchangeError as e_: assert "no real-money bets on "+city_ in str(e_), e_
+try: live.place(cl_,c_,"demo",-5,"KXRAIN-26DEC10-NYC","no",1,95,"t")
+except live.ExchangeError as e_: assert "no real-money bets" not in str(e_), e_   # other cities are not refused by this rule
 live.FAV_TILT=True
 picks_t=live.fav_rows(0)
 assert len(picks_t)==5 and "KXRAIN-26DEC10-BBB" not in [r[2] for r in picks_t] and all(r[4]<=0.90+1e-9 for r in picks_t), picks_t   # the 94c NO pick drops for the 90c ones

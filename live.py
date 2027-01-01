@@ -111,8 +111,11 @@ FAV_TILT_HI,FAV_TILT_W=0.93,2.0
 # No Seattle (the user's instruction of 2026-12-31 17:00 New York: "For Seattle no more real money bets but test my theory
 # for a week"): favorites on these cities' markets are never bought (dropped in fav_rows, so place() refuses them too, and
 # the evening's next favorite may take the slot). Only ever removes orders. Paper keeps logging them; research/plan34.py
-# scores the user's "bet the opposite" theory on them for Jan 1-7, 2027.
-FAV_SKIP_CITIES=("SEA",)
+# scores the user's "bet the opposite" theory on them for Jan 1-7, 2027. San Francisco and Los Angeles added on the user's
+# "Please do" of 2027-01-01 00:32 New York, after a pattern scan of 383 past favorites: the Pacific coast was the only
+# region where favorites lost more often than their price implied (5 of 40 vs 3.4 expected; within chance, chosen after
+# the fact, so untested). Paper keeps logging them.
+FAV_SKIP_CITIES=("SEA","SFO","LAX")
 def fav_weight(p): return FAV_TILT_W if FAV_TILT and p<=FAV_TILT_HI+1e-9 else 1.0
 # Dual-side validation and drift guard (the user's instruction of 2026-12-09 09:34: "For every live signal, enforce
 # dual-side validation by calculating the inverse setup, and reject any execution where live data drift exceeds
@@ -518,7 +521,7 @@ def fav_rows(since):
     decision_id), stable even if paper.db is rebuilt). Only evening-scan rows of v3's rain strategy for
     markets with a v3 obs row, before the market's day, with 0 < bid < ask < 1; the first per ticker; exactly one side
     asking 85-97c; at most FAV_CAP an evening in (market day, ticker) order, or with FAV_TILT cheapest first (then market day,
-    ticker). Markets of FAV_SKIP_CITIES (Seattle) are dropped before the cap. Rows older than MIRROR_HOURS are never used."""
+    ticker). Markets of FAV_SKIP_CITIES (Seattle, San Francisco, Los Angeles) are dropped before the cap. Rows older than MIRROR_HOURS are never used."""
     p=paper_ro()
     if p is None: return []
     try:
@@ -611,7 +614,7 @@ def place(cl,c,env,paper_id,t,side,n,cents,note):
     if why: raise ExchangeError("locked: "+why)
     if side not in ("yes","no") or not isinstance(n,int) or n<1 or not isinstance(cents,int) or not 1<=cents<=99: raise ExchangeError("bad order")
     if paper_id is not None and str(t).rsplit("-",1)[-1].upper() in FAV_SKIP_CITIES:   # every path, copies included (removes orders only)
-        raise ExchangeError("no real-money bets on %s (your instruction of 2026-12-31)"%str(t).rsplit("-",1)[-1].upper())
+        raise ExchangeError("no real-money bets on %s (your instructions of 2026-12-31 and 2027-01-01)"%str(t).rsplit("-",1)[-1].upper())
     if paper_id is None:
         if env!="demo" or n!=1: raise ExchangeError("only the 1-contract demo test may be placed without a paper trade")
         coid="tb-%s-x-%d"%(env,int(now()*1000))

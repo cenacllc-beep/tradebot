@@ -3353,3 +3353,11 @@ acceptance gate; no research collection or scoring was run for this correction.
   pinned to forecast_alpha.rain.v3 rows. registry.py: PLAN34 and PLAN35 added. test_audit fails now and then on
   backups named in the same second (passes on rerun; not related).
 - 2026-12-31 23:35Z r118 deployed to the PC: research/PLAN35.md e1322190…, research/plan35.py 1ddac36c…, research/loss_model.py a726f566…, registry.py 13300f8c…, run.bat 138394c1… (CRLF), tests/test_plan35.py, tests/test_loss_model.py; tests/run_all.py on the PC got the 3 new lines only (backups\code_pre_r118). PC tests: plan35, loss_model, plan34 pass. `plan35.py freeze`: identity stored (and copied off the folder) before the first market day starts. Loss model on the real data: 383 favorites, 16 lost; Pacific coast 5/40, the rest 11/343.
+- 2027-01-01 04:35Z r119 Real money: no San Francisco or Los Angeles either (the user's "Please do" of 00:32 New York,
+  to the question whether to take them off like Seattle). live.FAV_SKIP_CITIES = ("SEA","SFO","LAX"): dropped in
+  fav_rows and refused in place() on every path; only removes orders. Basis: a pattern scan of 383 past favorites
+  (paper.db, first evening-scan quote, Oct-Dec 2026): favorites lost 4.2% vs 7.9% implied overall; the Pacific coast was
+  the only region losing more than its price implied (5 of 40 vs 3.4 expected, within chance, chosen after the fact:
+  untested). No pattern in side, price band, spread, month, hours before the day or forecast disagreement (11 cases, 1
+  loss); three days had two losses each (shared weather). Paper keeps logging these cities. Code review (fresh agent): no
+  blocker; fixed: a stronger test that other cities stay, the fav_rows docstring.
