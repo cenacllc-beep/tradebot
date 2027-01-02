@@ -23,8 +23,8 @@ yourself in a terminal (not a script); the unlock is recorded both in live.db an
 old live.db cannot undo a later `lock`. Limits on every order: rain markets only, version v3, the market's day has not
 begun, buy only, limit price no higher than the paper price (immediate-or-cancel, so nothing rests on the book), count
 no more than the paper count, one bot order per market (checked on Kalshi too, so a lost or restored live.db cannot
-cause a second order), at most $50 (copies of paper bets $10) at risk across the whole account (Kalshi's own position figures; missing figures stop
-the run), enough cash, a daily loss stop of $2.50, and a pause after a 25% drawdown from the bot's peak. Since
+cause a second order), favorites at most what the account holds (cash + open bets, since 2027-01-02; $50 before; copies of paper bets $10) at risk (Kalshi's own position figures; missing figures stop
+the run), enough cash, a daily loss stop (10% of STAKE, $56 since 2027-01-02, scaled with the bet size), and a pause after a 25% drawdown from the bot's peak. Since
 2026-11-06 (your rule): no "no rain" copy when v3 itself says rain 50% or more (SKIP_NO_FROM; fails closed).
 Since 2026-11-07 (your rules): on real money the 25% drawdown ends the trial: real money locks again, and starting again
 needs both your resume and your unlock (END_ON_DRAWDOWN). A 6-hour check (AGREE_6H) is built but off, by your choice.
@@ -52,11 +52,22 @@ MAX_AT_RISK=50.0          # dollars at risk across the account at once. $25 by t
                           # on 2026-11-11 at his explicit instruction ("we need to use the $25 promotional credit given, so raise
                           # it to $50 for placing orders"); lowered to $10 on 2026-12-02 at his instruction ("lets fully
                           # implement all your recommendations"), a tightening; back to $50, a backstop only, on 2026-12-22
-                          # when he chose to bet the whole weather pool (FAV_SIZING below). The drawdown rule stays on $25.
+                          # when he chose to bet the whole weather pool (FAV_SIZING below). Since 2027-01-02 the favorites
+                          # no longer use it (FAV_CAP_MODE below); it still bounds copies (with COPY_MAX_AT_RISK) and demo-order.
 COPY_MAX_AT_RISK=10.0     # copies of paper bets (LIVE_STRATEGY "copy", off since 2026-12-08) keep the $10 cap of 2026-12-02
                           # (review 2026-12-22: the $50 backstop is only for the favorites he chose to size from the pool)
-STAKE=25.0                # the user's own money: the base of the daily loss stop, the bot's value and the doubling reminder
-DAILY_STOP=DAILY_LOSS_LIMIT*STAKE   # $2.50 of settled losses in 24 hours stops new orders, for 1-contract bets; scaled
+# The favorites' cap follows the account (the user's choice of 2027-01-02, "I have added $40. Remove the 50 limit", then
+# "Follow the account"): an order may not take the money at risk above the account's own total, cash + open risk
+# (account_cap), read from Kalshi at each order; an unreadable account stops the order (fails closed). In practice cash is
+# the limit. "fixed" restores MAX_AT_RISK.
+FAV_CAP_MODE="account"
+STAKE=56.0                # the user's own money: the base of the daily loss stop, the bot's value and the doubling reminder.
+                          # $25 until 2027-01-02, then $56 after his $40 deposit (cash $55.89), his choice "Yes, use $56":
+                          # the daily stop is $5.60 a contract-size step (at most $14) and the trial ends at a 25% drop
+                          # from the peak of $56 + the net of bets settled since STAKE_SINCE (re-based then, so old
+                          # losses and the old peak do not eat into the new room).
+STAKE_SINCE=datetime(2027,1,2,14,30,tzinfo=timezone.utc).timestamp()   # before any bet of the evening of Jan 2
+DAILY_STOP=DAILY_LOSS_LIMIT*STAKE   # $5.60 ($2.50 before 2027-01-02) of settled losses in 24 hours stops new orders, for 1-contract bets; scaled
                           # by the bet size since 2026-12-22 (day_stop(), the user's choice "Scale stops with bets")
 DRAWDOWN_PAUSE=0.25       # pause after the bot's value falls 25% from its peak (CLAUDE.md 11a)
 MIRROR_HOURS=12           # only paper trades opened in the last 12 hours are copied
@@ -95,7 +106,7 @@ FAV_LO,FAV_HI,FAV_CAP=0.85,0.97,5
 # right now", then "Bet the whole weather pool"): "pool" splits the cash on Kalshi's weather shard (exchange index 0, which
 # holds the KXRAIN markets; an order spends only its market's shard) evenly over the evening's picks still to buy, as whole
 # contracts that fit with their fee; "one" restores one contract a pick. If the shard's cash cannot be read, one contract
-# (fails safe). FAV_MAX_N is a backstop per order; MAX_AT_RISK and cash still bind.
+# (fails safe). FAV_MAX_N is a backstop per order; the cap (FAV_CAP_MODE) and cash still bind.
 FAV_SIZING="pool"
 WEATHER_SHARD="0"
 FAV_MAX_N=50
@@ -350,6 +361,11 @@ def unlocked(c,s=None):
     if not e or e[1]!="unlock": return None
     mark=(read_settings() if s is None else s).get("prod_unlock")
     return e if mark is not None and abs(float(mark)-e[0])<1 else None
+def account_cap(cl,c,env):
+    """The favorites' cap with FAV_CAP_MODE "account": the account's total, cash + money at risk (the larger of Kalshi's
+    exposure and the ledger's open cost); MAX_AT_RISK with "fixed". Raises ExchangeError if the account cannot be read."""
+    if FAV_CAP_MODE!="account": return MAX_AT_RISK
+    return balance(cl)+max(at_risk(cl),local_at_risk(c,env))
 def local_at_risk(c,env):
     a=c.execute("select coalesce(sum(cost+fees),0) from orders where env=? and fill_count>0 and result is null",(env,)).fetchone()[0]
     for n,lc in c.execute("select count,limit_cents from orders where env=? and status in ('sending','unknown')",(env,)).fetchall():
@@ -360,15 +376,15 @@ def day_pnl(c,env):
 def day_stop(c,env):
     """The daily loss stop, scaled with the favorites bet size (the user's choice of 2026-12-22): DAILY_STOP times the largest
     number of contracts in one filled favorites order among those settled in the last 24 hours (at least 1), so a night of
-    3-contract bets stops at 3 x $2.50. Copies of paper trades keep the plain $2.50."""
+    3-contract bets stops at 3 x DAILY_STOP (10% of STAKE), at most 25% of STAKE. Copies of paper trades keep the plain DAILY_STOP."""
     k=c.execute("select coalesce(max(fill_count),1) from orders where env=? and settled_ts>=? and fill_count>0 and paper_id<0",(env,now()-86400)).fetchone()[0]
-    return min(DAILY_STOP*max(1,int(k or 1)),max(DAILY_STOP,STAKE*DRAWDOWN_PAUSE))   # never above $6.25 (review 2026-12-22)
+    return min(DAILY_STOP*max(1,int(k or 1)),max(DAILY_STOP,STAKE*DRAWDOWN_PAUSE))   # never above 25% of STAKE (review 2026-12-22)
 def value_track(c,env):
-    """The bot's value on this exchange = $25 + net profit of settled orders. Returns (value, peak since the last
-    resume, paused). Paused when value < 75% of that peak (CLAUDE.md 11a)."""
-    r=last_event(c,env,("resume",)); since=r[0] if r else 0
+    """The bot's value on this exchange = STAKE + net profit of orders settled since STAKE_SINCE. Returns (value, peak since
+    the later of the last resume and STAKE_SINCE, paused). Paused when value < 75% of that peak (CLAUDE.md 11a)."""
+    r=last_event(c,env,("resume",)); since=max(r[0] if r else 0,STAKE_SINCE)
     cum,peak=0.0,None
-    for ts,p in c.execute("select settled_ts,pnl from orders where env=? and settled_ts is not null order by settled_ts,id",(env,)).fetchall():
+    for ts,p in c.execute("select settled_ts,pnl from orders where env=? and settled_ts is not null and settled_ts>=? order by settled_ts,id",(env,STAKE_SINCE)).fetchall():
         if ts>=since and peak is None: peak=STAKE+cum
         cum+=p or 0
         if ts>=since: peak=max(peak,STAKE+cum)
@@ -642,7 +658,8 @@ def place(cl,c,env,paper_id,t,side,n,cents,note):
         if not d or d[2]!=t or d[3]!=side or not 1<=n<=(FAV_MAX_N if FAV_SIZING=="pool" else 1) or not t.startswith("KXRAIN") or cents/100>d[4]+1e-9 or not FAV_LO-1e-9<=cents/100<=FAV_HI+1e-9:
             raise ExchangeError("order does not match the favorites rule for key %s"%paper_id)
         if fav_used(c,env,now())>=FAV_CAP: raise ExchangeError("favorites cap: %d orders already this evening"%FAV_CAP)
-        if n*cents/100+fee(cents/100,n)>MAX_AT_RISK-local_at_risk(c,env)+1e-9: raise ExchangeError("over the $%.0f cap"%MAX_AT_RISK)
+        cap_=account_cap(cl,c,env)
+        if n*cents/100+fee(cents/100,n)>cap_-local_at_risk(c,env)+1e-9: raise ExchangeError("over the $%.0f cap"%cap_)
         why=stops(c,env)
         if why: raise ExchangeError("stopped: "+why)
         coid="tb-%s-f%d-%d"%(env,-paper_id,int(d[1]))   # the same every time for this pick
@@ -781,12 +798,13 @@ def favorites(cl,c,env,since):
     if not todo: return print("live (%s): no new favorites to buy (strategy: favorites 85-97c, at most %d an evening)"%(env,FAV_CAP))
     try: cash,risk,onk=balance(cl),max(at_risk(cl),local_at_risk(c,env)),kalshi_fav_count(cl,env)
     except ExchangeError as e: return print("live (%s): no orders: could not read the account (%s)"%(env,e))
+    cap=cash+risk if FAV_CAP_MODE=="account" else MAX_AT_RISK   # account_cap without reading the account again
     pool=shard_cash(cl) if FAV_SIZING=="pool" else None
     if pool is not None and FAV_NIGHT_SHARE<1:
         whole,own=pool,min(local_at_risk(c,env),risk)   # the bot's own open bets (risk = max of Kalshi and the ledger)
         pool=night_budget(whole,own,fav_spent_tonight(c,env,now()))
         print("live (%s): tonight's share: $%.2f of the weather money ($%.2f cash + $%.2f on the bot's open bets), so tomorrow can bet too"%(env,pool,whole,own))
-    print("live (%s): favorites 85-97c: cash $%.2f, at risk $%.2f of $%.2f%s"%(env,cash,risk,MAX_AT_RISK,
+    print("live (%s): favorites 85-97c: cash $%.2f, at risk $%.2f of $%.2f%s"%(env,cash,risk,cap,
           "" if FAV_SIZING!="pool" else (", weather pool $%.2f split over the picks"%pool if pool is not None else ", weather pool unreadable: one contract each")))
     wleft=sum(fav_weight(r[4]) for r in todo)   # the pool's split: each pick's weight over the picks still to buy
     for key,ts,t,side,ask,sbid,sask in todo:
@@ -816,9 +834,9 @@ def favorites(cl,c,env,since):
         except ExchangeError as e: skip("could not check Kalshi for an earlier order (%s)"%e); continue
         if dup: skip(dup); continue
         p=cents/100
-        room=min(MAX_AT_RISK-risk,cash)
+        room=min(cap-risk,cash)
         n=1 if share is None else fav_count(p,min(share,room))
-        if n<1 or n*p+fee(p,n)>room+1e-9: skip("no room: $%.2f at risk of $%.2f, cash $%.2f%s"%(risk,MAX_AT_RISK,cash,"" if share is None else ", pool share $%.2f"%share)); continue
+        if n<1 or n*p+fee(p,n)>room+1e-9: skip("no room: $%.2f at risk of $%.2f, cash $%.2f%s"%(risk,cap,cash,"" if share is None else ", pool share $%.2f"%share)); continue
         try: o=place(cl,c,env,key,t,side,n,cents,"favorites 85-97c (PLAN25 C; your decision of 2026-12-08)"+("" if share is None else "; %d contract%s from the weather pool (your choice of 2026-12-22)"%(n,"" if n==1 else "s")))
         except ExchangeError as e: skip(str(e)); continue
         if o is None:
@@ -896,7 +914,9 @@ def status():
     why=stops(c,env)
     if why: print("Paused: "+why)
     if ready(k):
-        try: cl,_=client(); print("Account: cash $%.2f, at risk $%.2f (cap $%.2f)"%(balance(cl),at_risk(cl),MAX_AT_RISK))
+        try:
+            cl,_=client(); b_,r_=balance(cl),at_risk(cl)
+            print("Account: cash $%.2f, at risk $%.2f (%s)"%(b_,r_,"favorites cap: the account itself, cash + open bets (your choice of 2027-01-02)" if FAV_CAP_MODE=="account" else "cap $%.2f"%MAX_AT_RISK))
         except ExchangeError as e: print("Account: could not connect: %s"%e)
     q=c.execute("select count(*),coalesce(sum(fill_count),0),coalesce(sum(case when settled_ts is not null then pnl end),0),coalesce(sum(case when fill_count>0 and result is null then cost+fees end),0) from orders where env=? and status not in ('skipped','rejected','not placed')",(env,)).fetchone()
     print("This bot on %s: %d orders, %d contracts filled, open cost $%.2f, settled net %s$%.2f"%(env,q[0],q[1],q[3],"+" if q[2]>=0 else "-",abs(q[2])))
@@ -1152,7 +1172,9 @@ def unlock():
     passed=any(l.startswith("GATE") and "passed (paper only)" in l for l in lines)
     if not passed: print("\nThe gate did NOT pass. By the project rules (CLAUDE.md section 11) that means no edge was demonstrated and no real money. This is still your call.")
     if trial_ended(c): print("\nThe real-money trial ENDED at the 25% drawdown (your rule of 2026-11-07). Real money also stays locked until you type .\\run live resume.")
-    print("\nIf you go ahead: copies of the paper rain trades that pass your filters, at most $%.0f at risk at once, daily loss stop, and a 25%% drawdown ends the trial (real money locks again). Not financial advice; you can lose the money."%MAX_AT_RISK)
+    print("\nIf you go ahead: %s, a daily loss stop, and a 25%% drawdown ends the trial (measured from $%.0f plus settled net; real money locks again). Not financial advice; you can lose the money."%(
+        "strong favorites 85-97c each evening, up to half of the weather money a night, at most what the account holds" if LIVE_STRATEGY=="favorites" and FAV_CAP_MODE=="account"
+        else "at most $%.0f at risk at once"%MAX_AT_RISK, STAKE))
     if input('Type "%s" to allow real-money orders: '%UNLOCK_PHRASE).strip()!=UNLOCK_PHRASE: sys.exit("Not unlocked.")
     t=event(c,"prod","unlock","gate %s"%("passed" if passed else "NOT passed")); s["prod_unlock"]=t; save_settings(s)
     print("Unlocked (recorded in %s and %s). The next scan copies paper rain trades to your real account. Undo any time: .\\run live lock"%(LIVE_DB,SETTINGS))

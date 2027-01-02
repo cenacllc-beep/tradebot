@@ -41,6 +41,24 @@ for c_ in range(1, 100):          # every whole-cent price and many counts: the 
     for n in (1, 2, 3, 4, 5, 7, 11, 25, 40):
         assert RV.fee(c_ / 100.0, n) == live.fee(c_ / 100.0, n), (c_, n)
 assert RV.STAKE == live.STAKE and RV.MAX_AT_RISK == live.MAX_AT_RISK and RV.DAILY_STOP == live.DAILY_STOP and RV.DRAWDOWN == live.DRAWDOWN_PAUSE
+assert RV.STAKE_SINCE == live.STAKE_SINCE and RV.FAV_CAP_ACCOUNT == (live.FAV_CAP_MODE == 'account')
+# the checks below use November data and dollar amounts written for the $25 stake with no re-base: run both modules so
+live.STAKE_SINCE = RV.STAKE_SINCE = 0.0; live.STAKE = RV.STAKE = 25.0; live.DAILY_STOP = RV.DAILY_STOP = 2.5
+live.FAV_CAP_MODE = "fixed"; RV.FAV_CAP_ACCOUNT = False
+def _parity():
+    for when in (T0 + 60000, T0 + 141000, T0 + 300000):
+        live.now = lambda w=when: w
+        for env in ("prod", "demo"):
+            for k in range(3):
+                x, y = RV.value_track(orders, events, env)[k], live.value_track(c, env)[k]
+                assert (abs(x - y) < 1e-9) if k < 2 else (x == y), (when, env, k)
+_parity()
+# re-base (2027-01-02): only bets settled from STAKE_SINCE count, and the peak starts there; page and bot agree
+live.STAKE_SINCE = RV.STAKE_SINCE = T0 + 60000; live.STAKE = RV.STAKE = 56.0
+_parity()
+live.now = lambda: T0 + 300000
+assert abs(live.value_track(c, "prod")[0] - (56.0 - 1.25)) < 1e-9 and abs(live.value_track(c, "prod")[1] - 56.0) < 1e-9
+live.STAKE_SINCE = RV.STAKE_SINCE = 0.0; live.STAKE = RV.STAKE = 25.0
 # after a resume the peak restarts, as in live.py
 c.execute("insert into events(ts,env,kind,detail) values(?,?,?,?)", (T0 + 100000, "prod", "resume", ""))
 c.commit(); events.append(dict(id=99, ts=T0 + 100000, env="prod", kind="resume", detail=""))

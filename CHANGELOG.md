@@ -3374,3 +3374,17 @@ acceptance gate; no research collection or scoring was run for this correction.
   fav_spent_tonight 0, so a second run that evening could spend another half (duplicates are still blocked by Kalshi's
   own order list; no worse than before).
 - 2027-01-02 14:05Z r120 deployed to the PC: live.py fe2b1743…, tests/test_live.py 0efdff80… (backups\code_pre_r120); no order in flight; status shows the nightly share; account cash $16.69, nothing open, so tonight bets about $8.35.
+- 2027-01-02 ~14:35Z r121 Real-money limits after the user's $40 deposit (cash $55.89), his instruction "I have added
+  $40. Remove the 50 limit", then his answers "Follow the account" and "Yes, use $56" (he was told raising limits for
+  faster profit weakens the test and the edge is unproven). live.py: FAV_CAP_MODE="account": the favorites' cap is the
+  account's own total, cash + money at risk (account_cap, read from Kalshi in place() before the row is written; an
+  unreadable account refuses the order); MAX_AT_RISK $50 stays for copies and demo-order. STAKE 25 -> 56: daily stop
+  $5.60 a contract step (at most $14), the 25% end rule measured on $56 + the net of bets settled since STAKE_SINCE
+  (2027-01-02 14:30Z, re-based so old losses and the old peak do not eat into the new room; value now $56). Status,
+  unlock prompt, docstrings updated. real_view.py mirrors STAKE, STAKE_SINCE, DAILY_STOP (10% of STAKE) and the account
+  cap; its chart keeps the $25 history and shows the re-base as one marked step. dashboard.py account tile text.
+  Code review (fresh agent): BLOCKER real_view.py still on $25/$50 (fixed, parity test extended to the re-base);
+  fixed: value_track re-base, stale $25/$50/$2.50 text (dashboard tile, unlock prompt, docstrings), place()-level tests
+  in account mode (over the account refused, unreadable account refused, no row), day stop $14, re-based value. Said to
+  the user: the cap no longer guards against a bot bug by itself; cash, 5 bets a night, 50 contracts an order and half
+  the weather money a night remain. test_ui flaked once (passed on rerun, also at HEAD).

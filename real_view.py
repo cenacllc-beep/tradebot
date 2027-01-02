@@ -22,9 +22,12 @@ from datetime import datetime, timedelta, timezone
 
 import account_alerts as AA   # trades not made by the bot: the same arithmetic as ops/pc_report.py's alert
 
-STAKE = 25.0          # live.STAKE: the user's own money, the base of the value, the daily stop and the end rule
-MAX_AT_RISK = 50.0    # live.MAX_AT_RISK ($50 backstop since 2026-12-22; $10 from 2026-12-02)
-DAILY_STOP = 2.5      # live.DAILY_STOP (10% of $25)
+STAKE = 56.0          # live.STAKE: the user's own money, the base of the value, the daily stop and the end rule ($25 until 2027-01-02)
+STAKE_SINCE = datetime(2027, 1, 2, 14, 30, tzinfo=timezone.utc).timestamp()   # live.STAKE_SINCE: the value counts bets settled from here
+OLD_STAKE = 25.0      # the base before STAKE_SINCE, for the chart's history only
+MAX_AT_RISK = 50.0    # live.MAX_AT_RISK: copies and demo-order only since 2027-01-02 (favorites: the account itself)
+FAV_CAP_ACCOUNT = True   # live.FAV_CAP_MODE == "account"
+DAILY_STOP = 0.1 * STAKE   # live.DAILY_STOP (10% of $56)
 DRAWDOWN = 0.25       # live.DRAWDOWN_PAUSE
 TZ = timezone(timedelta(hours=-4))   # tbcommon.clock: the one zone for shown times (La Paz, UTC-4)
 NOT_SENT = ("skipped", "rejected", "not placed")
@@ -113,11 +116,12 @@ def last_event(events, env, kinds):
 
 
 def value_track(orders, events, env="prod"):
-    """live.value_track: (value, peak since the last resume, paused). Value = $25 + settled net."""
+    """live.value_track: (value, peak since the later of the last resume and STAKE_SINCE, paused). Value = STAKE + the net
+    of bets settled since STAKE_SINCE."""
     r = last_event(events, env, ("resume",))
-    since = r["ts"] if r else 0
+    since = max(r["ts"] if r else 0, STAKE_SINCE)
     cum, peak = 0.0, None
-    for o in sorted((o for o in orders if o["env"] == env and o.get("settled_ts") is not None),
+    for o in sorted((o for o in orders if o["env"] == env and o.get("settled_ts") is not None and o["settled_ts"] >= STAKE_SINCE),
                     key=lambda o: (o["settled_ts"], o["id"])):
         if o["settled_ts"] >= since and peak is None:
             peak = STAKE + cum
@@ -156,7 +160,7 @@ except Exception:   # only if core cannot load; live.py cannot run then either
 
 def day_stop(orders, now, env="prod"):
     """live.day_stop: DAILY_STOP times the largest favorites order (contracts) settled in the last 24 hours, at most
-    max(DAILY_STOP, STAKE x DRAWDOWN) = $6.25 (since 2026-12-22)."""
+    max(DAILY_STOP, STAKE x DRAWDOWN) = 25% of STAKE (since 2026-12-22; $14 on $56)."""
     k = max([int(o.get("fill_count") or 0) for o in orders if o["env"] == env and (o.get("settled_ts") or -1) >= now - 86400
              and (o.get("fill_count") or 0) > 0 and (o.get("paper_id") or 0) < 0] or [1])
     return min(DAILY_STOP * max(1, k), max(DAILY_STOP, STAKE * DRAWDOWN))
@@ -222,8 +226,10 @@ def tiles(orders, events, now):
 
     ds = day_stop(orders, now)
     out = [
-        ("Open bets", usd(risk), "%d bet%s waiting for Kalshi's result. At most %s at risk at once." % (
-            nopen, "" if nopen == 1 else "s", usd(MAX_AT_RISK)) + bar(risk, MAX_AT_RISK), ""),
+        ("Open bets", usd(risk), ("%d bet%s waiting for Kalshi's result. Each evening bets up to half of the weather money; "
+                                  "the account's own cash is the limit." % (nopen, "" if nopen == 1 else "s")) if FAV_CAP_ACCOUNT else
+         ("%d bet%s waiting for Kalshi's result. At most %s at risk at once." % (nopen, "" if nopen == 1 else "s", usd(MAX_AT_RISK))
+          + bar(risk, MAX_AT_RISK)), ""),
         ("Settled bets", "%d won, %d lost" % (len(won), len(settled) - len(won)),
          "Net %s, fees included. Fees paid on all bets so far: %s." % (plus(net), usd(fees)), ""),
         ("Daily loss stop", usd(max(0.0, -dp)) + " of " + usd(ds),
@@ -250,8 +256,9 @@ def groups(items, key):
 
 def chart_data(orders, events, now):
     """What the chart draws: dict(t0, now, start, steps=[[settled_ts, change]], markers=[{t, kind, tip}]), or None
-    without real orders. The value at t is $25 plus the net of orders settled at or before t, as live.py counts it
-    (fees are part of a settled order's P&L, so the line moves only when a bet settles)."""
+    without real orders. The value at t is $25 plus the net of orders settled at or before t until STAKE_SINCE, where it
+    is re-based to STAKE (one step, marked), then STAKE plus the net settled since, as live.py counts it (fees are part of
+    a settled order's P&L, so the line moves only when a bet settles)."""
     real = [o for o in orders if o["env"] == "prod" and o["status"] not in NOT_SENT and (o.get("fill_count") or 0) > 0]
     if not real:
         return None
@@ -259,6 +266,11 @@ def chart_data(orders, events, now):
     t0 = min([min(o["ts"] for o in real)] + ([u["ts"]] if u else [])) - 3600
     steps = [[o["settled_ts"], round(o.get("pnl") or 0, 6)]
              for o in sorted((o for o in real if o.get("settled_ts") is not None), key=lambda o: (o["settled_ts"], o["id"]))]
+    rebase = None
+    if t0 < STAKE_SINCE <= now:   # the re-base falls inside the chart
+        before = OLD_STAKE + sum(c for ts, c in steps if ts < STAKE_SINCE)
+        rebase = round(STAKE - before, 6)
+        steps = sorted(steps + [[STAKE_SINCE, rebase]], key=lambda x: x[0])
 
     def bought(o):
         city, side = bet_words(o)
@@ -283,7 +295,10 @@ def chart_data(orders, events, now):
                                                              "won" if p > 0 else "lost", plus(p), usd(o.get("cost") or 0), usd(o.get("fees") or 0)))
         marks.append(dict(t=t, kind="won" if net > 0 else "lost", tip="%s: %s settled, net %s. %s." % (
             when(t), "1 bet" if len(grp) == 1 else "%d bets" % len(grp), plus(net), "; ".join(parts))))
-    return dict(t0=t0, first=min(o["ts"] for o in real), now=now, start=STAKE, steps=steps, markers=sorted(marks, key=lambda m: m["t"]))
+    if rebase is not None:
+        marks.append(dict(t=STAKE_SINCE, kind="buy", tip="%s: the stops were re-based to %s after your $40 deposit (the value counts from here)." % (
+            when(STAKE_SINCE), usd(STAKE))))
+    return dict(t0=t0, first=min(o["ts"] for o in real), now=now, start=OLD_STAKE, steps=steps, markers=sorted(marks, key=lambda m: m["t"]))
 
 
 def value_at(d, t):
@@ -386,7 +401,7 @@ var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeou
 
 
 BOT = dict(what="The bot's real-money value", all="Since the first real order",
-           note='The bot&#8217;s value: your $25 plus the net of settled bets, as live.py counts it for its stops. It moves only when '
+           note='The bot&#8217;s value: your stake ($25, then $56 from Jan 2 after your deposit) plus the net of settled bets, as live.py counts it for its stops. It moves only when '
                 'Kalshi settles a bet.')
 ACCT = dict(what="The Kalshi account's total", all="Since the first saved reading (not profit: deposits, withdrawals and your own trades are in it)",
             note='Kalshi&#8217;s own total: cash plus open positions as Kalshi marks them, one point per reading. It includes trades '
@@ -513,8 +528,8 @@ def account_head(k, orders, events, now):
         out.append('<p class=neg>%s</p>' % e("The last read failed (%s); these figures are from %s." % (k["error"] or "no reason given", read)))
     elif now - k["ts"] > STALE_SECONDS:
         out.append('<p class=neg>This reading is over two hours old: the hourly job may not have run.</p>')
-    out.append('<p class=rv-b><b>The bot&#8217;s own value: %s</b> <span class=note>your $25 plus the net of the bot&#8217;s settled '
-               'bets (live.db); live.py&#8217;s daily loss stop and 25%% end rule use this figure, not Kalshi&#8217;s total.</span></p>' % e(usd(v)))
+    out.append('<p class=rv-b><b>The bot&#8217;s own value: %s</b> <span class=note>your $56 (since Jan 2) plus the net of the bot&#8217;s bets settled since then '
+               '(live.db); live.py&#8217;s daily loss stop and 25%% end rule use this figure, not Kalshi&#8217;s total.</span></p>' % e(usd(v)))
     diff = k["total"] - v
     if abs(diff) >= 0.005:
         out.append('<p class=note>The two differ by %s: trades made outside the bot (in the Kalshi app or elsewhere), deposits and '

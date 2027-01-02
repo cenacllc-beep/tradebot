@@ -212,7 +212,10 @@ assert len(F.posts())==3, out
 print("skips ok")
 
 # 5. the cap uses Kalshi's own exposure (resting buys too); cash; missing fields and exchange errors stop everything
-assert live.MAX_AT_RISK==50.0 and live.STAKE==25.0 and abs(live.DAILY_STOP-2.5)<1e-9   # $50 since 2026-12-22 (a backstop for the weather-pool sizing; copies keep $10); the drawdown rule stays on his own $25
+assert live.MAX_AT_RISK==50.0 and live.STAKE==56.0 and abs(live.DAILY_STOP-5.6)<1e-9 and live.FAV_CAP_MODE=="account"   # since 2027-01-02 (his $40 deposit): stops on $56, favorites' cap follows the account
+# the checks below were written for the $25 stake and the fixed cap: run them on those values; the new ones are checked at the end
+SHIP_SINCE=live.STAKE_SINCE
+live.STAKE=25.0; live.DAILY_STOP=live.DAILY_LOSS_LIMIT*25.0; live.FAV_CAP_MODE="fixed"; live.STAKE_SINCE=0.0
 F.set_total(live.COPY_MAX_AT_RISK-0.5); t="KXRAINDCA-26OCT15-T0"; new(t,n=5)
 out,_=run(live.mirror); assert row(t)[5]=="executed" and row(t)[3]==1, (out,row(t))
 F.set_total(live.COPY_MAX_AT_RISK-0.1); t="KXRAINATL-26OCT15-T0"; new(t)
@@ -659,7 +662,7 @@ r=subprocess.run([sys.executable,os.path.join(WORK,"backup.py"),"badlive"],captu
 assert r.returncode==3 and any("badlive" in f and f.startswith("paper_") for f in os.listdir("backups")), r.stdout+r.stderr
 r=subprocess.run([sys.executable,os.path.join(WORK,"dashboard.py"),"--no-open"],capture_output=True,text=True,env=env,encoding="utf-8",errors="replace"); assert r.returncode==0, r.stderr
 html=open("dashboard.html",encoding="utf-8").read(); assert "Kalshi account" in html and "Demo:" in html and "Real:" in html, "account tile"
-assert "At most $%.0f at risk at once."%REAL_CAP in html, "the tile names live.py's shipped cap"
+assert "at most what the account holds" in html and "At most $50 at risk" not in html, "the tile names the favorites' cap (the account, since 2027-01-02)"
 
 # ---------- account snapshot (2026-11-18): read-only, Kalshi's own figures for the dashboard ----------
 settings("prod")
@@ -965,6 +968,39 @@ assert abs(live.day_stop(L2,"demo")-2.5)<1e-9
 L2.execute("delete from orders where ticker='KXRAIN-X'"); L2.commit(); L2.close()
 fl.close(); fp.close(); c_.close()
 live.PAPER,live.LIVE_DB=old_paper,old_live
+# ---- 2027-01-02: stops on $56, favorites' cap = the account (cash + open risk), read at each order; unreadable = no order
+live.STAKE=56.0; live.DAILY_STOP=live.DAILY_LOSS_LIMIT*56.0; live.STAKE_SINCE=SHIP_SINCE
+assert abs(live.DAILY_STOP-5.6)<1e-9 and abs(live.STAKE*live.DRAWDOWN_PAUSE-14.0)<1e-9
+live.FAV_CAP_MODE="account"; L3=live.ldb()
+real_bal,real_ar=live.balance,live.at_risk
+live.balance=lambda cl: 60.0; live.at_risk=lambda cl: 5.0
+assert abs(live.account_cap(None,L3,"demo")-(60.0+max(5.0,live.local_at_risk(L3,"demo"))))<1e-9
+def _down(cl): raise live.ExchangeError("down")
+live.balance=_down
+try: live.account_cap(None,L3,"demo"); raise AssertionError("unreadable account must stop the order")
+except live.ExchangeError: pass
+live.balance,live.at_risk=real_bal,real_ar
+live.FAV_CAP_MODE="fixed"; assert live.account_cap(None,L3,"demo")==live.MAX_AT_RISK; live.FAV_CAP_MODE="account"
+# place() in account mode: an order above the account's total is refused, an unreadable account refuses, no row either way
+real_fr2=live.fav_rows
+live.fav_rows=lambda since: [(-9901,time.time()-300,"KXRAIN-26DEC10-CAP","yes",0.90,0.89,0.90)]
+F.markets["KXRAIN-26DEC10-CAP"]=mk("KXRAIN-26DEC10-CAP",bid=0.89,ask=0.90)
+cl3,_=live.client()
+live.balance=lambda cl: 1.0; live.at_risk=lambda cl: 0.0
+try: live.place(cl3,L3,"demo",-9901,"KXRAIN-26DEC10-CAP","yes",5,90,"t"); raise AssertionError("over the account placed")
+except live.ExchangeError as e_: assert "over the" in str(e_), e_
+live.balance=_down
+try: live.place(cl3,L3,"demo",-9901,"KXRAIN-26DEC10-CAP","yes",1,90,"t"); raise AssertionError("unreadable account placed")
+except live.ExchangeError as e_: assert "down" in str(e_), e_
+assert not L3.execute("select 1 from orders where paper_id=-9901").fetchone()
+live.balance,live.at_risk,live.fav_rows=real_bal,real_ar,real_fr2
+# the daily stop on $56: $5.60 a contract step, at most $14; the value is re-based at STAKE_SINCE
+L3.execute("insert into orders(ts,env,paper_id,ticker,side,count,limit_cents,status,fill_count,cost,fees,result,pnl,settled_ts) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+           (time.time(),"demo",-9902,"KXRAIN-X2","yes",5,90,"executed",5,4.5,0.03,"no",-4.53,time.time()))
+L3.commit(); assert abs(live.day_stop(L3,"demo")-14.0)<1e-9
+ss_=live.STAKE_SINCE; live.STAKE_SINCE=time.time()+3600
+v_,pk_,pz_=live.value_track(L3,"demo"); assert v_==56.0 and pk_==56.0 and not pz_   # nothing settled since the re-base yet
+live.STAKE_SINCE=ss_
 print("favorites ok")
 
 # run() checked after every command that paper.db did not change; the fake checked every request's headers and signature

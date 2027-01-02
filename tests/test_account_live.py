@@ -16,6 +16,8 @@ stop = date(2026, 11, 11)
 orders = [dict(id=1, ts=T0, env="prod", paper_id=1, ticker="KXRAIN-26NOV20-STL", side="yes", count=2, limit_cents=30, status="executed",
                fill_count=2, cost=0.6, fees=0.03, result="yes", pnl=1.37, settled_ts=T0 + 40000, note="")]
 events = [dict(id=1, ts=T0 - 100, env="prod", kind="unlock", detail="")]
+RV.STAKE, RV.STAKE_SINCE, RV.DAILY_STOP = 25.0, 0.0, 2.5   # these November figures were written for the $25 stake, no re-base
+live.STAKE, live.STAKE_SINCE, live.DAILY_STOP = 25.0, 0.0, 2.5
 bot_value = RV.value_track(orders, events)[0]
 assert abs(bot_value - 26.37) < 1e-9
 acct = dict(env="prod", ts=T0 + 50000, ok=True, error=None, cash=8.60, portfolio_value=0.87, positions=[], fills=[], settlements=[], days=14)
