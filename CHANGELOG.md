@@ -3373,3 +3373,4 @@ acceptance gate; no research collection or scoring was run for this correction.
   later run the same evening, the noon-to-noon evening boundary, status text. Left: a lost live.db makes
   fav_spent_tonight 0, so a second run that evening could spend another half (duplicates are still blocked by Kalshi's
   own order list; no worse than before).
+- 2027-01-02 14:05Z r120 deployed to the PC: live.py fe2b1743…, tests/test_live.py 0efdff80… (backups\code_pre_r120); no order in flight; status shows the nightly share; account cash $16.69, nothing open, so tonight bets about $8.35.
