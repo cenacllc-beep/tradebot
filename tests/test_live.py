@@ -744,6 +744,7 @@ import sqlite3 as _sq
 live.LIVE_STRATEGY="favorites"
 assert live.FAV_TILT is True and live.FAV_TILT_HI==0.93 and live.FAV_TILT_W==2.0   # shipped 2026-12-31 (the user's "Tilt, keep all")
 live.FAV_TILT=False   # the checks below are of the plain rule (even split, ticker order); the tilt is checked after them
+assert live.FAV_NIGHT_SHARE==0.5; live.FAV_NIGHT_SHARE=1.0   # shipped 2027-01-02 (every night); checked after the tilt
 FPAPER=os.path.join(OUT,"fav_paper.db"); FLIVE=os.path.join(OUT,"fav_live.db")
 old_paper,old_live=live.PAPER,live.LIVE_DB; live.PAPER,live.LIVE_DB=FPAPER,FLIVE
 fp=_sq.connect(FPAPER)
@@ -911,6 +912,33 @@ got_t={x[3]["ticker"]:x[3]["count"] for x in F.posts()[pn:]}
 assert got_t=={"KXRAIN-26DEC10-CHP":"7.00","KXRAIN-26DEC10-DRR":"3.00"}, (out,got_t)
 assert fl.execute("select coalesce(sum(cost+fees),0) from orders where status='executed'").fetchone()[0]<=9.00+1e-9
 live.fav_rows=real_fr; live.shard_cash=real_sc; live.FAV_TILT=False
+fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
+# every night (2027-01-02): an evening spends at most half of (weather cash + open risk), less what it already spent
+live.FAV_NIGHT_SHARE=0.5
+assert live.night_budget(17.0,0.0,0.0)==8.5 and live.night_budget(8.5,8.5,0.0)==8.5 and live.night_budget(4.0,20.0,0.0)==4.0   # never above the cash
+assert live.night_budget(12.0,5.0,6.0)==2.5 and live.night_budget(10.0,0.0,9.0)==0.0   # a later run the same evening gets only the rest
+live.FAV_TILT=True; live.fav_rows=lambda since: list(tilt_rows); live.shard_cash=lambda cl: 9.00
+pn=len(F.posts()); out,_=run(live.mirror)
+spent_n=fl.execute("select coalesce(sum(cost+fees),0) from orders where status='executed'").fetchone()[0]
+assert "tonight's share: $4.50 of the weather money ($9.00 cash" in out and 0<spent_n<=4.50+1e-9, (out,spent_n)
+assert abs(live.fav_spent_tonight(fl,"demo",time.time())-spent_n)<1e-6
+pn=len(F.posts()); out,_=run(live.mirror); assert len(F.posts())==pn, out   # a second run the same evening: those picks are bought already
+# a later run the same evening with a new pick gets only what is left of tonight's half
+F.markets["KXRAIN-26DEC10-NEW"]=mk("KXRAIN-26DEC10-NEW",bid=0.88,ask=0.89)
+tilt_rows.append((-903,NOW-200,"KXRAIN-26DEC10-NEW","yes",0.89,0.88,0.89))
+cash_left=9.00-spent_n; live.shard_cash=lambda cl: cash_left
+pn=len(F.posts()); out,_=run(live.mirror)
+total_n=fl.execute("select coalesce(sum(cost+fees),0) from orders where status='executed'").fetchone()[0]
+assert "tonight's share: $%.2f"%(4.50-spent_n) in out and total_n<=4.50+1e-9, (out,total_n)
+# the evening runs noon to noon La Paz: 01:30 belongs to the evening before, 12:30 to the next
+import datetime as _dt
+_lp=_dt.timezone(_dt.timedelta(hours=-4))
+e_=lambda h,d: live.evening(_dt.datetime(2027,1,d,h,30,tzinfo=_lp).timestamp())
+assert e_(21,2)==e_(1,3) and e_(12,3)!=e_(21,2)
+# trades outside the bot do not enlarge the share: the bot's own open bets are min(ledger, Kalshi)
+assert live.night_budget(9.0,min(0.0,10.0),0.0)==4.5
+live.FAV_NIGHT_SHARE=1.0; assert live.night_budget(9.0,5.0,0.0)==9.0; live.FAV_NIGHT_SHARE=0.5
+live.fav_rows=real_fr; live.shard_cash=real_sc; live.FAV_TILT=False; live.FAV_NIGHT_SHARE=1.0
 fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()
 # place(): more than FAV_MAX_N refused; with FAV_SIZING "one", more than 1 refused
 fl.execute("delete from orders"); fl.commit(); F.orders.clear(); F.pos.clear()

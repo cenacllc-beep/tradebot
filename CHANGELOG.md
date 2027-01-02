@@ -3362,3 +3362,14 @@ acceptance gate; no research collection or scoring was run for this correction.
   loss); three days had two losses each (shared weather). Paper keeps logging these cities. Code review (fresh agent): no
   blocker; fixed: a stronger test that other cities stay, the fav_rows docstring.
 - 2027-01-01 05:02Z r119 deployed to the PC after the scan window: live.py 8fec7f3b…, tests/test_live.py 6c936808… (backups\code_pre_r119); no order in flight; live.py status shows "no bets on SEA, SFO, LAX"; tests pass on Linux (the Windows run stops at the existing lost-live.db rename step).
+- 2027-01-02 ~14:10Z r120 Real money bets every night (the user's "We should be betting every night"). Found: since the
+  whole-pool sizing (Dec 22), a night's bets settle the morning after their market day, so the next evening had no cash
+  and real money bet only every other night (Dec 26, 28, 30, Jan 1; the Jan 2 picks were all skipped "no room", cash
+  $0.69). live.FAV_NIGHT_SHARE = 0.5: each evening spends at most half of (weather-shard cash + the bot's own open bets,
+  the smaller of the ledger's open cost and Kalshi's exposure), less what this evening's earlier runs spent, never more
+  than the cash (night_budget, fav_spent_tonight). Only makes a night's bets smaller; every lock, cap, stop, the tilt and
+  the skipped cities unchanged. Code review (fresh agent): no blocker; fixed: whole-account exposure (manual trades)
+  and an unsynced ledger could enlarge the share (now the bot's own open bets, min of ledger and Kalshi), tests for a
+  later run the same evening, the noon-to-noon evening boundary, status text. Left: a lost live.db makes
+  fav_spent_tonight 0, so a second run that evening could spend another half (duplicates are still blocked by Kalshi's
+  own order list; no worse than before).

@@ -116,6 +116,24 @@ FAV_TILT_HI,FAV_TILT_W=0.93,2.0
 # region where favorites lost more often than their price implied (5 of 40 vs 3.4 expected; within chance, chosen after
 # the fact, so untested). Paper keeps logging them.
 FAV_SKIP_CITIES=("SEA","SFO","LAX")
+# Every night (the user's "We should be betting every night", 2027-01-02 09:59 New York): a night's bets settle the
+# morning after their market day, so betting the whole pool left no cash for the next evening and real money bet only
+# every other night (Dec 26, 28, 30, Jan 1). Each evening now spends at most FAV_NIGHT_SHARE of the weather money (the
+# weather shard's cash plus the bot's own open bets: the smaller of the ledger's open cost and Kalshi's exposure, so
+# neither trades outside the bot nor a ledger not yet synced can enlarge it), less what this evening's earlier runs
+# already spent, and never more than the cash. 1.0 restores the whole pool. Only ever makes a night's bets smaller.
+FAV_NIGHT_SHARE=0.5
+def fav_spent_tonight(c,env,ts):
+    """Money this evening's favorites orders already used (filled cost + fees; an order in flight at its limit)."""
+    a=0.0
+    for ots,st,fc,cost,fees,n,lc in c.execute("select ts,status,fill_count,cost,fees,count,limit_cents from orders where env=? and paper_id<0",(env,)).fetchall():
+        if evening(ots)!=evening(ts): continue
+        if st in ("sending","unknown"): a+=n*lc/100+fee(lc/100,n)
+        elif (fc or 0)>0: a+=(cost or 0)+(fees or 0)
+    return a
+def night_budget(pool,risk,spent):
+    """This evening's share of the weather money: FAV_NIGHT_SHARE x (cash + open risk) - spent tonight, within the cash."""
+    return max(0.0,min(pool,FAV_NIGHT_SHARE*(pool+risk)-spent))
 def fav_weight(p): return FAV_TILT_W if FAV_TILT and p<=FAV_TILT_HI+1e-9 else 1.0
 # Dual-side validation and drift guard (the user's instruction of 2026-12-09 09:34: "For every live signal, enforce
 # dual-side validation by calculating the inverse setup, and reject any execution where live data drift exceeds
@@ -764,6 +782,10 @@ def favorites(cl,c,env,since):
     try: cash,risk,onk=balance(cl),max(at_risk(cl),local_at_risk(c,env)),kalshi_fav_count(cl,env)
     except ExchangeError as e: return print("live (%s): no orders: could not read the account (%s)"%(env,e))
     pool=shard_cash(cl) if FAV_SIZING=="pool" else None
+    if pool is not None and FAV_NIGHT_SHARE<1:
+        whole,own=pool,min(local_at_risk(c,env),risk)   # the bot's own open bets (risk = max of Kalshi and the ledger)
+        pool=night_budget(whole,own,fav_spent_tonight(c,env,now()))
+        print("live (%s): tonight's share: $%.2f of the weather money ($%.2f cash + $%.2f on the bot's open bets), so tomorrow can bet too"%(env,pool,whole,own))
     print("live (%s): favorites 85-97c: cash $%.2f, at risk $%.2f of $%.2f%s"%(env,cash,risk,MAX_AT_RISK,
           "" if FAV_SIZING!="pool" else (", weather pool $%.2f split over the picks"%pool if pool is not None else ", weather pool unreadable: one contract each")))
     wleft=sum(fav_weight(r[4]) for r in todo)   # the pool's split: each pick's weight over the picks still to buy
@@ -861,7 +883,8 @@ def status():
     if k.get("key_id"): print("Key ID: %s...  key file: %s (%s)"%(k["key_id"][:4],k.get("key_file"),"found" if os.path.isfile(k.get("key_file") or "") else "MISSING"))
     print("Orders: "+((lock_reason(c,env,s) or "allowed") if ready(k) else "none (no %s account set up yet)"%env))
     if LIVE_STRATEGY=="favorites": print("Strategy: strong favorites 85-97c, at most %d an evening (your decision of 2026-12-08; PLAN25's C rule, untested on new markets), %s. Paper bets are not copied."%(FAV_CAP,
-        (("the whole weather pool split over each evening's picks (your choice of 2026-12-22)"+("; 85-93c picks get a %gx share (your choice of 2026-12-31, untested)"%FAV_TILT_W if FAV_TILT else "")) if FAV_SIZING=="pool" else "one contract each")
+        (("the whole weather pool split over each evening's picks (your choice of 2026-12-22)"+("; 85-93c picks get a %gx share (your choice of 2026-12-31, untested)"%FAV_TILT_W if FAV_TILT else "")
+           +("; each evening bets at most %d%% of the weather money (cash plus the bot's open bets), so every night can bet (2027-01-02)"%round(FAV_NIGHT_SHARE*100) if FAV_NIGHT_SHARE<1 else "")) if FAV_SIZING=="pool" else "one contract each")
           +("; cheapest favorites chosen first" if FAV_TILT else "")+("; no bets on %s"%", ".join(FAV_SKIP_CITIES) if FAV_SKIP_CITIES else "")))
     else:
         print("Filter: 'no rain' paper bets are not copied when v3 itself says rain %d%% or more (your rule of 2026-11-06)"%round(SKIP_NO_FROM*100))
