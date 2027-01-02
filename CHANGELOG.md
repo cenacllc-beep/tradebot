@@ -3388,3 +3388,4 @@ acceptance gate; no research collection or scoring was run for this correction.
   in account mode (over the account refused, unreadable account refused, no row), day stop $14, re-based value. Said to
   the user: the cap no longer guards against a bot bug by itself; cash, 5 bets a night, 50 contracts an order and half
   the weather money a night remain. test_ui flaked once (passed on rerun, also at HEAD).
+- 2027-01-02 14:35Z r121 deployed to the PC: live.py 5deaab73…, real_view.py 53482326…, dashboard.py 788bea1e…, tests (test_live b6ead9cd…, test_real_view 66b03783…, test_account_live 763c1f6a…) (backups\code_pre_r121); no order in flight. On the PC: value $56.00, peak $56.00, not paused, daily stop $5.60, no stop in force; status shows the account cap; dashboard rebuilt; test_real_view and test_account_live pass.
